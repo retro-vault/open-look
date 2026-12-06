@@ -13,6 +13,8 @@
 #include  <pwd.h>
 #include  <math.h>
 #include  <time.h>
+#include  <locale.h>
+#include  <langinfo.h>
 #include  <xview/xview.h>
 #include  <xview/panel.h>
 #include  <xview/canvas.h>
@@ -51,8 +53,6 @@
 static int initializing;
 static int centerX, centerY;
 
-static char *months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
-		         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 static char *nums[] = {"00", "01", "02", "03", "04", "05", "06", "07",
 		       "08", "09", "10", "11", "12", "13", "14", "15", 
 		       "16", "17", "18", "19", "20", "21", "22", "23",
@@ -63,8 +63,6 @@ static char *nums[] = {"00", "01", "02", "03", "04", "05", "06", "07",
 		       "56", "57", "58", "59", "60"
 		       };
 
-static int majorHour[] = {0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,1,1};
-static int minorHour[] = {0,1,2,3,4,5,6,7,8,9,0,1,2,1,2,3,4,5,6,7,8,9,0,1};
 
 
 struct pr_pos partA[4] = { {1,0},   {3,2},   {15,2},  {17,0}  };
@@ -892,6 +890,21 @@ paint_hands (c, pr, angle1, angle2, w)
 
 }
 
+/* The seven supported locales express a 12-hour clock with %r or %I/%p. */
+static int
+clock_twelve_hour(void)
+{
+    const char *format = nl_langinfo(T_FMT);
+    return strstr(format, "%r") != NULL || strstr(format, "%I") != NULL ||
+           strstr(format, "%p") != NULL;
+}
+
+static int
+clock_display_hour(int hour)
+{
+    return clock_twelve_hour() ? (hour % 12 ? hour % 12 : 12) : hour;
+}
+
 static void
 erase_date (c)
         Clock c;
@@ -918,7 +931,8 @@ paint_date (c)
 	f	= c-> frame;
 	now	= time(0);
 	tm	= localtime (&now);
-	sprintf (buf, "%s %d",  months[tm->tm_mon], tm->tm_mday);
+	if (!tm || !strftime(buf, sizeof(buf), "%x", tm))
+		return;
 	if (strcmp(buf, date_buf))
         {
 		xv_set (f, FRAME_LABEL, buf, NULL);
@@ -1083,8 +1097,9 @@ icon_repaint(Icon icon, Pixwin *pw, Rectlist *area)
     time_t now = time(NULL);
     struct tm *local = localtime(&now);
     if (local) {
-        char label[6];
-        strftime(label, sizeof label, "%H:%M", local);
+        char label[32];
+        strftime(label, sizeof label,
+                 clock_twelve_hour() ? "%I:%M %p" : "%H:%M", local);
         const char *previous = (const char *)xv_get(icon, ICON_LABEL);
         if (!previous || strcmp(previous, label))
             xv_set(icon, ICON_LABEL, label, NULL);
@@ -1116,6 +1131,7 @@ static void
 paint_dig_seconds (c, tm)
 	Clock c; struct tm *tm;
 {
+	char period[32] = "";
 	int		fontHeight, descent, y_coord;
 	Xv_Font		font;
 /*	struct pr_size	fontSize; */
@@ -1139,11 +1155,13 @@ paint_dig_seconds (c, tm)
 		font, 
 		nums[tm-> tm_sec]
 		);
+	if (clock_twelve_hour())
+		strftime(period, sizeof(period), "%p", tm);
 	pw_text ((Xv_opaque)pw, d-> slots[5],
 		(2*fontSize.height) + y_coord + 3,   /* 3 = fudge factor */
 		PIX_SRC,
 		font,
-		(tm-> tm_hour < 12) ? "am" : "pm");
+		period);
 	
 }
  
@@ -1173,14 +1191,12 @@ dig_repaint (canvas, pw, area)
 	y_coord		= ((int) xv_get (canvas, XV_HEIGHT, NULL)-fontHeight)/2;
 	d->y_coord	= y_coord;
 
-	if (tm-> tm_hour == 0)
-		tm-> tm_hour = 12;
-	
-	if (majorHour[tm-> tm_hour] == 1)
+	int display_hour = clock_display_hour(tm->tm_hour);
+	if (display_hour >= 10 || !clock_twelve_hour())
 		pw_write ((Xv_opaque)pw, d-> slots[0],
 			y_coord, fontWidth, 
                  	fontHeight, PIX_SRC, 
-                  	d-> images[1],
+			d-> images[display_hour / 10],
 		  	0, 0);
 	else
           	pw_write ((Xv_opaque)pw, d-> slots[0],
@@ -1192,7 +1208,7 @@ dig_repaint (canvas, pw, area)
 	pw_write ((Xv_opaque)pw, d-> slots[1],
 		y_coord, fontWidth, 
 		fontHeight, PIX_SRC,
-		d-> images[minorHour[tm-> tm_hour]],
+		d-> images[display_hour % 10],
 		0, 0);
 	pw_write ((Xv_opaque)pw, d-> slots[2],
 		y_coord, fontWidth, 
@@ -1693,6 +1709,9 @@ init_clck (argc, argv)
 
 
 	xv_init (XV_INIT_ARGC_PTR_ARGV, &argc, argv, NULL);
+	/* Regional display must not change numeric parsing of .clockrc. */
+	if (!setlocale(LC_TIME, ""))
+		fprintf(stderr, "clock: requested time locale is unavailable.\n");
 	readrc (clck->options);
 	init_gray_patch();
 	init_numbers ();

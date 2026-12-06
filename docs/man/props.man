@@ -14,7 +14,39 @@ props \- Change OpenWindows settings
 .SH LINUX PORT
 The Colours category supports 8-bit PseudoColor and 16/24-bit TrueColor
 screens; grayscale screens omit this category.
-Locale configuration is installed under $OPENWINHOME/share/locale/C/props.
+The Localization category offers independent keyboard, date/time, numeric,
+and currency presets for US English, UK English, German, French, Italian,
+Spanish, and Slovenian. The interface remains English.
+.PP
+Timezone is selected independently. Choose a common IANA zone from the Timezone
+menu, UTC, or Use system settings. For any other installed zone, choose Other
+(IANA name) and enter its name, for example Asia/Tokyo. Press Return to preview
+an edited name. The preview shows local time, zone abbreviation and UTC offset.
+Invalid or unavailable zones are rejected. Timezone data comes from tzdata and
+automatically includes daylight-saving transitions. The setting is per user;
+it does not change the system clock or system-wide timezone.
+.PP
+Use system settings inherits the existing configuration. Apply changes the
+keyboard immediately and saves formats and timezone for the next desktop start.
+Restart F5 to apply the saved timezone in development sessions. Running
+applications retain their existing timezone. Reset
+discards pending changes. Format locales must be installed on the system;
+missing locales are reported. Keyboard changes require setxkbmap and XKB data.
+The selection replaces the layout and clears an old variant, preserving the
+keyboard model and XKB options. Returning to system settings stops overriding
+the layout at subsequent logins; it does not restore an earlier keymap now.
+.PP
+Localization preferences are stored separately in
+$XDG_CONFIG_HOME/openlook/internationalization.conf, falling back to
+~/.config/openlook/internationalization.conf. Applying this category does not
+rewrite ~/.Xdefaults. The openlook-session launcher restores these preferences.
+Selecting a layout does not add Unicode editing to legacy text widgets.
+For UTF-8 panel labels and single-line fields, launch props with
+OPENLOOK_UTF8=1. This preserves the existing public APIs and requires a UTF-8
+locale and Unicode X11 bitmap fonts (for example xfonts-base on Debian/Ubuntu).
+The default remains legacy text. Multiline editors and legacy TTY/TERMSW widgets
+are not covered by this implementation. Modern cmdtool handles UTF-8 separately
+and does not require OPENLOOK_UTF8=1.
 See the repository README for runtime environment and font setup.
 .SH DESCRIPTION
 \fBprops\fP can be used to change certain settings for OpenWindows/XView
@@ -46,16 +78,6 @@ OpenWindows.WindowColor
 OpenWindows.WorkspaceColor
 .TP
 Scrollbar.JumpCursor
-.TP
-*displayLang:   C
-.TP
-*timeFormat:    C
-.TP
-*basicLocale:   C
-.TP
-*inputLang:     C
-.TP
-*numeric:       C
 
 
 .SH OPTIONS
@@ -66,7 +88,10 @@ Scrollbar.JumpCursor
 .SH FILES
 .IP ~/.Xdefaults
 Stores user's resource values. Modified by \fBprops\fP when new settings are
-applied.
+applied in categories other than Localization.
+.IP ~/.config/openlook/internationalization.conf
+Keyboard, format and timezone preferences. An absolute XDG_CONFIG_HOME
+overrides the ~/.config directory.
 
 .SH AUTHOR
 This manual page was written by Martin Buck <mbuck@debian.org> for Debian
@@ -74,6 +99,7 @@ GNU/Linux.
 
 .SH "SEE ALSO"
 .BR xview (7)
+.BR openlook-regional (1)
 
 .SH BUGS
 \fBprops\fP saves all resources currently defined in the X server to
@@ -81,5 +107,5 @@ GNU/Linux.
 comments and conditionals, reorder resources and also save resources which
 were originally loaded into the server by other means.
 .PP
-The color selector is available only on display classes GrayScale,
-PseudoColor and DirectColor.
+The Linux colour selector supports PseudoColor and TrueColor displays;
+grayscale displays omit this category.

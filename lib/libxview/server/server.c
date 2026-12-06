@@ -7,6 +7,8 @@
  * Adapted to the CMake build system by Tomaz Stih
  *
  */
+#include "../../olgx/ol_utf8.h"
+#include "../win/win_utf8.h"
 #include <xview_private/server_.h>
 #include <xview_private/attr_.h>
 #include <xview_private/defaults_.h>
@@ -792,6 +794,7 @@ server_init(parent, server_public, avlist)
 #endif /* OW_I18N */
     }
 #endif /* OS_HAS_LOCALE */
+    ol_utf8_init();
     /*
      * End of Sundae buyback code replacement for 
      *    defaults_load_db(filename);
@@ -1442,6 +1445,8 @@ server_destroy(server_public, status)
 	}
 #endif /* OW_I18N */
 
+	xv_utf8_display_destroy(server->xdisplay);
+	ol_utf8_close(server->xdisplay);
 	XCloseDisplay(server->xdisplay);
 	xv_free(server);
 	break;

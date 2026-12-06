@@ -20,7 +20,10 @@ important.
 
 Required development dependencies are documented in `README.md`. They
 include X11, Xext, Xpm, libtirpc, and Boost development files, plus `tic`
-and `mkfontdir`. The optional Docker workflow provides these tools in
+and `mkfontdir`. Modern cmdtool also requires libvterm, Pango/Cairo,
+Fontconfig, libsixel, libpng and zlib. Its scalable fonts are separate from
+the toolkit's core X11 fonts. The optional Docker workflow builds
+`openlook-dev:local` from `.vscode/Dockerfile` on top of
 `wischner/gcc-x86_64-linux-x11:latest`; see the README for host requirements.
 
 ## 2. Project directory structure
@@ -41,8 +44,9 @@ files in the source tree.
 - `config/` contains menus, application defaults, and similar runtime
   configuration.
 - `docs/man/` contains manual-page sources.
+- `docs/architecture/` describes implemented behavior and compatibility contracts.
 - `docs/standards/` contains project standards.
-- `tests/` contains automated tests when they are added; test data belongs
+- `tests/` contains automated tests; test data belongs
   in `tests/data/`.
 - `build/` contains CMake state, object files, dependency files, and other
   intermediate build products.

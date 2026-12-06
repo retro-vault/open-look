@@ -1,0 +1,9 @@
+# Only the pinned terminal test is needed from the repository build context.
+**
+!.vscode/
+!.vscode/Dockerfile
+!.vscode/Dockerfile.dockerignore
+!tests/
+!tests/data/
+!tests/data/terminal-ninja-test.sh
+!tests/data/terminal-ninja-test.txt

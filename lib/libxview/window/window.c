@@ -7,6 +7,7 @@
  * Adapted to the CMake build system by Tomaz Stih
  *
  */
+#include "../win/win_utf8.h"
 #include <xview_private/window_.h>
 #include <xview_private/attr_.h>
 #include <xview_private/font_.h>
@@ -763,6 +764,7 @@ window_destroy_win_struct(win_public, status)
 	}
 #endif /* OW_I18N */
 	DRAWABLE_INFO_MACRO(win_public, info);
+	xv_utf8_window_destroy(xv_display(info), xv_xid(info));
 	/*
 	 * Remove conditions from notifier.  Could remove just conditions set
 	 * in window_init(), but we do everyone a favor here because it is

@@ -1,4 +1,7 @@
 find_package(X11 REQUIRED COMPONENTS Xpm)
+add_library(openlook_regional STATIC regional.c timezone.c)
+target_include_directories(openlook_regional PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_options(openlook_regional PRIVATE -Wall -Wextra -Werror)
 set(app_icon_source "${PROJECT_SOURCE_DIR}/assets/icons/bw-theme/xpm")
 set(app_icon_stage "${OPENWINHOME_STAGE_SHARE_DIR}/openlook/icons/bw-theme")
 file(GLOB app_icon_files CONFIGURE_DEPENDS "${app_icon_source}/*.xpm")

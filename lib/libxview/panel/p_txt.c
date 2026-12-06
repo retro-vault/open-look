@@ -7,6 +7,9 @@
  * Adapted to the CMake build system by Tomaz Stih
  *
  */
+#include "../../olgx/ol_utf8.h"
+#include "p_utf8.h"
+#include <limits.h>
 #include <xview_private/p_txt_.h>
 #include <xview_private/attr_.h>
 #include <xview_private/defaults_.h>
@@ -260,7 +263,8 @@ text_init(panel_public, item_public, avlist)
 			XV_KEY_DATA, (Attr_attribute)PANEL, panel_public,
 			NULL);
 #ifndef OW_I18N
-    dp->dnd_item = xv_create(dp->dnd, SELECTION_ITEM, NULL);
+    dp->dnd_item = xv_create(dp->dnd, SELECTION_ITEM,
+        SEL_TYPE_NAME, ol_utf8_enabled() ? "UTF8_STRING" : "STRING", NULL);
 #endif
     dp->drop_site = xv_create(panel_public, DROP_SITE_ITEM,
 			      DROP_SITE_REGION, &ip->value_rect,
@@ -473,6 +477,11 @@ text_set_avlist(item_public, avlist)
 		(u_int) (dp->stored_length + 1));
 	    dp->value = (char *) realloc(dp->value,
 		(u_int) (dp->stored_length + 1));
+            if (ol_utf8_enabled()) {
+                dp->value[dp->stored_length] = 0;
+                dp->value[ol_utf8_prefix(dp->value, strlen(dp->value))] = 0;
+                dp->undo_direction = INVALID;
+            }
 	    if(dp->display_length >= dp->stored_length) {
 	        no_buttons = TRUE;
 		value_rect_changed = TRUE;
@@ -621,7 +630,19 @@ text_set_avlist(item_public, avlist)
 	}
 	xv_free(new_value);
 #else
-	(void) strncpy(dp->value, new_value, dp->stored_length);
+        if (ol_utf8_enabled()) {
+            size_t length = strlen(new_value);
+            if (!panel_utf8_printable(new_value, length)) return XV_ERROR;
+            if (length > (size_t)dp->stored_length)
+                length = ol_utf8_prefix(new_value, dp->stored_length);
+            memmove(dp->value, new_value, length);
+            dp->value[length] = 0;
+            dp->delete_pending = FALSE;
+            dp->select_click_cnt[PANEL_SEL_PRIMARY] = 0;
+            dp->select_click_cnt[PANEL_SEL_SECONDARY] = 0;
+            dp->flags &= ~(TEXT_SELECTED | TEXT_HIGHLIGHTED);
+        } else
+            (void) strncpy(dp->value, new_value, dp->stored_length);
 #endif /* OW_I18N */
 	if (created(ip) && !hidden(ip) && panel->kbd_focus_item == ip)
 	    paint_caret(ip, FALSE);
@@ -655,6 +676,8 @@ text_set_avlist(item_public, avlist)
 	       DROP_SITE_REGION, &ip->value_rect,
 	       NULL);
     }
+
+    if (ol_utf8_enabled()) panel_utf8_layout(ip, 0, 1);
 
 #ifdef OW_I18N
     if (select_line && wslen(dp->value_wc))
@@ -1298,6 +1321,7 @@ text_begin_preview(item_public, event)
 		    dp->seln_first[sel_rank] = 0;
 #endif /* OW_I18N */
 	    dp->seln_last[sel_rank] = dp->seln_first[sel_rank];
+            if (ol_utf8_enabled()) panel_utf8_selection(dp, sel_rank);
 	}
 	dp->select_click_cnt[sel_rank]++;
 	/*
@@ -1514,6 +1538,10 @@ text_begin_preview(item_public, event)
 		dp->ext_first = 0;
 #endif /* OW_I18N */
 	dp->ext_last = dp->ext_first;
+        if (ol_utf8_enabled()) {
+            dp->ext_first = ol_utf8_floor(dp->value, dp->ext_first);
+            dp->ext_last = ol_utf8_next(dp->value, dp->ext_first) - 1;
+        }
 
 	if (dp->select_click_cnt[sel_rank] >= 3) {
 	    dp->ext_first = dp->seln_first[sel_rank];
@@ -1763,6 +1791,9 @@ text_accept_key(item_public, event)
     int             ok_to_insert;
     Panel_info     *panel = ip->panel;
     int		    retstatus;
+    if (ol_utf8_enabled() && event_string(event) &&
+        !panel_utf8_printable(event_string(event), strlen(event_string(event))))
+        return;
 #ifdef OW_I18N
     wchar_t	   *ie_string_wc = NULL;
     wchar_t	   *tmp_char_wc;
@@ -1795,7 +1826,8 @@ text_accept_key(item_public, event)
     if ((ie_string_wc != NULL && iswprint(*ie_string_wc)) ||
 	(event_action(event) < 0xff && isprint(event_action(event))) ||
 #else
-    if (panel_printable_char(event_action(event)) ||
+    if ((ol_utf8_enabled() && event_is_string(event)) ||
+        panel_printable_char(event_action(event)) ||
 #endif
 	panel_erase_action(event) || panel_navigation_action(event) ||
 	(event_is_up(event) &&
@@ -1841,11 +1873,14 @@ text_accept_key(item_public, event)
 		    text_set_clipboard(panel, ip);
 #endif
 		}
-		/* Delete the selected text */
-		text_seln_delete(ip, PANEL_SEL_PRIMARY);
+        /* UTF-8 paste validates the transfer before replacing a selection. */
+        if (!ol_utf8_enabled() || event_action(event) != ACTION_PASTE)
+            text_seln_delete(ip, PANEL_SEL_PRIMARY);
 	    }
 	}
-	dp->select_click_cnt[PANEL_SEL_PRIMARY] = 0;
+        if (!ol_utf8_enabled() || event_action(event) != ACTION_PASTE ||
+            !dp->delete_pending)
+            dp->select_click_cnt[PANEL_SEL_PRIMARY] = 0;
     }
     if (dp->flags & PTXT_READ_ONLY)
 	return;
@@ -1902,13 +1937,18 @@ text_accept_key(item_public, event)
 	      xv_free(tmp_char_wc);
            }
 #else
+        if (ol_utf8_enabled() && event_is_string(event))
+            notify_desired = event_is_down(event) &&
+                panel_utf8_terminator(dp->terminators, event_string(event));
+        else
 	notify_desired = (event_action(event) <= ISO_LAST &&
 			  (strchr(dp->terminators, event_action(event)) != 0) &&
 			  event_is_down(event));
 #endif /* OW_I18N */
 	break;
       case PANEL_NON_PRINTABLE:
-	notify_desired = !panel_printable_char(event_action(event));
+        notify_desired = !(ol_utf8_enabled() && event_is_string(event)) &&
+                         !panel_printable_char(event_action(event));
 	break;
       case PANEL_NONE:
 	notify_desired = FALSE;
@@ -1997,6 +2037,15 @@ text_accept_key(item_public, event)
 	    update_value(ip, FALSE, event_action(event), ok_to_insert,
 			 FALSE, &retstatus);
 #else
+    if (ol_utf8_enabled() && (event_is_string(event) ||
+        (event_action(event) >= 32 && event_action(event) < 127))) {
+        char ascii[2] = { (char)event_action(event), 0 };
+        const char *text = event_is_string(event) ? event_string(event) : ascii;
+        if (ok_to_insert && panel_utf8_insert(ip, text)) {
+            panel_utf8_layout(ip, 0, 1);
+            if (dp->mask != ' ' && !hidden(ip)) paint_value(ip, PV_HIGHLIGHT);
+        } else text_alarm(ip);
+    } else
     update_value(ip, event_action(event), ok_to_insert, FALSE, &retstatus);
 #endif /* OW_I18N */
     if (has_caret)
@@ -2217,6 +2266,18 @@ char_position(caret_offset, font, str, balance_beam)
     int             x = 0;	/* desired horizontal position */
     int             x_new = 0;	/* next horizontal position */
 
+    if (ol_utf8_enabled()) {
+        int next;
+        for (i = 0; str[i]; i = next) {
+            next = ol_utf8_next(str, i);
+            x_new = xv_pf_textwidth(next, font, str).x;
+            if (caret_offset < x_new)
+                return balance_beam && caret_offset - x > (x_new - x) / 2
+                       ? next : i;
+            x = x_new;
+        }
+        return i;
+    }
 #ifdef OW_I18N
     font_set = (XFontSet) xv_get(font, FONT_SET_ID);
     for (i = 0; x_new <= caret_offset && str[i]; i++) {
@@ -2542,6 +2603,11 @@ paint_value(ip, highlight)
 		buf[j] = dp->mask;
 #endif /* OW_I18N */
 	    }
+        if (ol_utf8_enabled()) {
+            for (j = 0, i = dp->first_char; i <= dp->last_char;
+                 i = ol_utf8_next(dp->value, i)) buf[j++] = dp->mask;
+            buf[j] = 0;
+        } else
 	    buf[length - 1] = '\0';
 
 	    PANEL_EACH_PAINT_WINDOW(panel, pw)
@@ -2824,6 +2890,12 @@ panel_select_line(ip, event, rank)
     right = dp->text_rect.r_width;
     size = xv_pf_textwidth(strlen(dp->value), ip->value_font, dp->value);
 #endif /* OW_I18N */
+    if (ol_utf8_enabled()) {
+        dp->caret_position = event && event_x(event) <
+            dp->text_rect.r_left + right / 2 ? 0 : strlen(dp->value);
+        panel_utf8_layout(ip, 0, 1);
+        return;
+    }
     if (size.x < right)
 	right = size.x;
     if (event) {
@@ -2915,6 +2987,7 @@ panel_text_notify(client_item, event)
 	event_is_string(event) ||
 #else
     if (panel_erase_action(event) ||
+        (ol_utf8_enabled() && event_is_string(event)) ||
 	panel_printable_char(event_action(event)) ||
 #endif /* OW_I18N */
 	event_action(event) == ACTION_CUT ||
@@ -3279,6 +3352,21 @@ length:
 #else /* OW_I18N */
     panel = PANEL_PRIVATE(xv_get(sel_own, XV_KEY_DATA, (Attr_attribute)PANEL));
     rank_atom = (Atom) xv_get(sel_own, SEL_RANK);
+    if (ol_utf8_enabled() && *type == XA_STRING) {
+        unsigned long i;
+        const unsigned char *bytes;
+        for (rank_index = 0; rank_index < NBR_PANEL_SELECTIONS; rank_index++)
+            if (panel->sel_rank[rank_index] == rank_atom) break;
+        if (rank_index == NBR_PANEL_SELECTIONS) rank_index = PANEL_SEL_PRIMARY;
+        *data = xv_get(panel->sel_item[rank_index], SEL_DATA);
+        *length = xv_get(panel->sel_item[rank_index], SEL_LENGTH);
+        bytes = (const unsigned char *)*data;
+        /* STRING means Latin-1, never mislabeled UTF-8. ASCII is common to
+         * both encodings; non-ASCII clients must request UTF8_STRING. */
+        for (i = 0; i < *length; i++) if (bytes[i] >= 128) return FALSE;
+        *format = 8;
+        return TRUE;
+    }
     if (*type == panel->atom.delete) {
 
 	if (rank_atom == panel->atom.secondary)
@@ -3509,6 +3597,7 @@ text_seln_delete(ip, rank)
     if (!ip)
 	return;
     dp = TEXT_FROM_ITEM(ip);
+    if (ol_utf8_enabled()) panel_utf8_selection(dp, rank);
 
     if (dp->flags & PTXT_READ_ONLY)
 	return;
@@ -3642,6 +3731,11 @@ text_seln_delete(ip, rank)
         NULL);
 #endif
 
+    if (ol_utf8_enabled()) {
+        dp->caret_position += caret_shift;
+        caret_shift = 0;
+        panel_utf8_layout(ip, 0, 1);
+    }
     /* Repaint the value */
     update_value_offset(ip, val_change, 0, 1);
     paint_value(ip, PV_HIGHLIGHT);
@@ -3806,7 +3900,9 @@ text_seln_init(panel)
 	xv_get(panel->sel_owner[PANEL_SEL_PRIMARY], SEL_RANK);
 #ifndef OW_I18N
     panel->sel_item[PANEL_SEL_PRIMARY] =
-	xv_create(panel->sel_owner[PANEL_SEL_PRIMARY], SELECTION_ITEM, NULL);
+	xv_create(panel->sel_owner[PANEL_SEL_PRIMARY], SELECTION_ITEM,
+                  SEL_TYPE_NAME, ol_utf8_enabled() ? "UTF8_STRING" : "STRING",
+                  NULL);
 #endif
 
     panel->sel_owner[PANEL_SEL_SECONDARY] =
@@ -3823,7 +3919,9 @@ text_seln_init(panel)
 	xv_get(panel->sel_owner[PANEL_SEL_SECONDARY], SEL_RANK);
 #ifndef OW_I18N
     panel->sel_item[PANEL_SEL_SECONDARY] =
-	xv_create(panel->sel_owner[PANEL_SEL_SECONDARY], SELECTION_ITEM, NULL);
+	xv_create(panel->sel_owner[PANEL_SEL_SECONDARY], SELECTION_ITEM,
+                  SEL_TYPE_NAME, ol_utf8_enabled() ? "UTF8_STRING" : "STRING",
+                  NULL);
 #endif
 
     panel->sel_owner[PANEL_SEL_CLIPBOARD] =
@@ -3840,7 +3938,9 @@ text_seln_init(panel)
 	xv_get(panel->sel_owner[PANEL_SEL_CLIPBOARD], SEL_RANK);
 #ifndef OW_I18N
     panel->sel_item[PANEL_SEL_CLIPBOARD] =
-	xv_create(panel->sel_owner[PANEL_SEL_CLIPBOARD], SELECTION_ITEM, NULL);
+	xv_create(panel->sel_owner[PANEL_SEL_CLIPBOARD], SELECTION_ITEM,
+                  SEL_TYPE_NAME, ol_utf8_enabled() ? "UTF8_STRING" : "STRING",
+                  NULL);
 #endif
 
     panel->sel_req = xv_create(panel_public, SELECTION_REQUESTOR, NULL);
@@ -3909,6 +4009,7 @@ text_set_sel_data(panel, dp, rank)
     Text_info	   *dp;
     int		    rank;
 {
+    if (ol_utf8_enabled()) panel_utf8_selection(dp, rank);
     xv_set(panel->sel_item[rank],
 	   SEL_DATA, &dp->value[dp->seln_first[rank]],
 	   SEL_LENGTH, dp->seln_last[rank] - dp->seln_first[rank] + 1,
@@ -3946,6 +4047,16 @@ update_caret_offset(ip, caret_shift, calc_from_caret_pos)
     struct pr_size  size;
 #endif
 
+    if (ol_utf8_enabled()) {
+        if (caret_shift || calc_from_caret_pos || dp->caret_offset < 0)
+            dp->caret_position += caret_shift;
+        else
+            dp->caret_position = dp->first_char + char_position(
+                dp->caret_offset, ip->value_font,
+                dp->value + dp->first_char, TRUE);
+        panel_utf8_layout(ip, 0, 1);
+        return;
+    }
     if (caret_shift || calc_from_caret_pos) {
 	dp->caret_position += caret_shift;
 	if (dp->caret_position < dp->first_char)
@@ -4050,6 +4161,7 @@ update_value(ip, action, ok_to_insert, synthetic_event, retstatus)
 #ifndef OW_I18N
     int		    ascent = 0;
 #endif
+    int             utf8_latin_selection = 0;
     int             caret_shift = 0;	/* number of positions to move caret */
     int             char_code;
 #ifndef OW_I18N
@@ -4133,6 +4245,14 @@ update_value(ip, action, ok_to_insert, synthetic_event, retstatus)
 			    */
 #endif
 
+    if (ol_utf8_enabled() &&
+        (action == ACTION_ERASE_CHAR_BACKWARD || action == ACTION_ERASE_CHAR_FORWARD)) {
+        if (!ok_to_insert) { text_alarm(ip); return; }
+        panel_utf8_delete(ip, action == ACTION_ERASE_CHAR_BACKWARD);
+        panel_utf8_layout(ip, 0, 1);
+        if (dp->mask != ' ' && !hidden(ip)) paint_value(ip, PV_HIGHLIGHT);
+        return;
+    }
     switch (action) {
 
       /**********************************************************************
@@ -4481,7 +4601,8 @@ update_value(ip, action, ok_to_insert, synthetic_event, retstatus)
 	}
 	dp->flags &= ~SELECTION_REQUEST_FAILED;  /* assume we succeed */
 	/* First try to convert the Selection Type "FILE_NAME" */
-	xv_set(panel->sel_req, SEL_TYPE_NAME, "FILE_NAME", NULL);
+        xv_set(panel->sel_req, SEL_TYPE_NAME,
+               ol_utf8_enabled() ? "UTF8_STRING" : "FILE_NAME", NULL);
 	
 	/*  Data came in as compound text and sel_length is
 	 *  a byte count
@@ -4564,6 +4685,7 @@ error:
 #else
 	if (sel_length == SEL_ERROR) {
 #endif /* OW_I18N */
+        utf8_latin_selection = ol_utf8_enabled();
 	    /* Data type is ASCII string */
 	    xv_set(panel->sel_req, SEL_TYPE, XA_STRING, NULL);
 	    /* Get the contents of the appropriate selection.
@@ -4617,6 +4739,31 @@ error:
 	    }
 #endif
 	}
+        if (ol_utf8_enabled()) {
+            if (sel_format != 8 || sel_length < 0 || sel_length > INT_MAX / 2) {
+                xv_free(sel_string);
+                *retstatus |= DROP_OR_PASTE_FAILED;
+                return;
+            }
+            if (utf8_latin_selection) {
+                char *converted = xv_malloc((size_t)sel_length * 2 + 1);
+                int source, dest = 0;
+                for (source = 0; source < sel_length; source++) {
+                    unsigned char c = (unsigned char)sel_string[source];
+                    if (c >= 128) converted[dest++] = 0xc0 | (c >> 6);
+                    converted[dest++] = c < 128 ? c : 0x80 | (c & 63);
+                }
+                converted[dest] = 0;
+                xv_free(sel_string);
+                sel_string = converted;
+                sel_length = dest;
+            }
+            if (!ol_utf8_valid(sel_string, sel_length)) {
+                xv_free(sel_string);
+                *retstatus |= DROP_OR_PASTE_FAILED;
+                return;
+            }
+        }
 	/*
 	 * HIT says any successive tab characters should be collapsed
 	 * into a single space character (1074212).  To do so, use a copy
@@ -4630,13 +4777,22 @@ error:
 	sel_copy = (CHAR *) xv_calloc( sel_length + 1, sizeof(CHAR) );
 	sel_copy[0] = 0;
 #else
-	sel_copy = (CHAR *) xv_calloc( sel_length, sizeof(CHAR) );
+	sel_copy = (CHAR *) xv_calloc( sel_length + 1, sizeof(CHAR) );
 #endif
 	for (i = 0; i < sel_length; i++) {
+            if (ol_utf8_enabled() && (unsigned char)sel_string[i] >= 128) {
+                uint32_t cp;
+                int n = ol_utf8_decode(sel_string + i, sel_length - i, &cp);
+                if (!n || cp < 160) break;
+                memcpy(sel_copy + sel_length_copy, sel_string + i, n);
+                sel_length_copy += n;
+                i += n - 1;
+                continue;
+            }
 	    if ( sel_string[i] == '\t' ) {
 		sel_copy[sel_length_copy] = ' ';
 		sel_length_copy++;
-		while ( (sel_string[i+1] == '\t') && (i+1 < sel_length) )
+		while ( (i+1 < sel_length) && (sel_string[i+1] == '\t') )
 		    i++;	/* ignore successive tabs */
 	    }
 #ifdef OW_I18N
@@ -4663,6 +4819,23 @@ error:
 #endif
 	sel_string = sel_copy;
 	sel_length = sel_length_copy;
+
+        if (ol_utf8_enabled() && action == ACTION_PASTE &&
+            dp->delete_pending && dp->select_click_cnt[PANEL_SEL_PRIMARY]) {
+            int available;
+            panel_utf8_selection(dp, PANEL_SEL_PRIMARY);
+            available = dp->stored_length - orig_len +
+                dp->seln_last[PANEL_SEL_PRIMARY] -
+                dp->seln_first[PANEL_SEL_PRIMARY] + 1;
+            if (available <= 0 ||
+                ol_utf8_prefix(sel_string, MIN(sel_length, available)) == 0) {
+                xv_free(sel_string);
+                return;
+            }
+            text_seln_delete(ip, PANEL_SEL_PRIMARY);
+            orig_len = strlen(sp);
+            insert_pos = dp->caret_position;
+        }
 
 	/* Insure there is room in dp->value for the clipboard contents.
 	 * Note: sel_length does not include the NULL terminator.
@@ -4700,6 +4873,8 @@ error:
 	}
 #else
 	sel_length = MIN(sel_length, dp->stored_length - orig_len);
+        if (ol_utf8_enabled() && sel_length > 0)
+            sel_length = ol_utf8_prefix(sel_string, sel_length);
 #endif /* OW_I18N */
 
         if ((sel_length<=0) &&	/*1091198*/
@@ -4830,7 +5005,8 @@ error:
 	selection_action = TRUE;
 	/* ... fall through to ACTION_GO_CHAR_BACKWARD */
       case ACTION_GO_CHAR_BACKWARD:
-	caret_shift = -1;
+        caret_shift = ol_utf8_enabled()
+            ? ol_utf8_prev(sp, dp->caret_position) - dp->caret_position : -1;
 	if ((dp->first_char) && (dp->caret_offset == 0))
 	    val_shift = -1;	/* display will include next char to left */
 	dp->undo_direction = INVALID;  /* invalidate undo buffer */
@@ -4840,7 +5016,8 @@ error:
 	selection_action = TRUE;
 	/* ... fall through to ACTION_GO_CHAR_FORWARD */
       case ACTION_GO_CHAR_FORWARD:
-	caret_shift = 1;
+        caret_shift = ol_utf8_enabled()
+            ? ol_utf8_next(sp, dp->caret_position) - dp->caret_position : 1;
 	if (dp->last_char < orig_len - 1 &&
 	    dp->caret_offset == dp->value_offset)
 	    val_shift = 1;	/* display will include next char to right */
@@ -5031,6 +5208,7 @@ error:
  */
 wc_printable:
 #endif
+        if (ol_utf8_enabled() && action >= 128 && action <= 255) return;
 	if (panel_printable_char(action)) {
 	    dp->undo_direction = INVALID;  /* invalidate undo buffer */
 	    if (ok_to_insert) {	/* insert */
@@ -5175,6 +5353,10 @@ wc_printable:
 	}
     }
 
+    if (ol_utf8_enabled()) {
+        if (dp->mask != ' ' && !hidden(ip)) paint_value(ip, PV_HIGHLIGHT);
+        return;
+    }
     /* update the display */
 #ifdef OW_I18N
     if (dp->mask_wc == ' ' || hidden(ip))
@@ -5329,6 +5511,10 @@ update_value_offset(ip, val_change, val_shift, caret_sensitive)
     int             max_width;
     int		    cpos;
 
+    if (ol_utf8_enabled()) {
+        if (!caret_sensitive) panel_utf8_layout(ip, val_shift, 0);
+        return;
+    }
 #ifdef OW_I18N
     full_len = wslen(dp->value_wc);
     size.x =  XwcTextEscapement(ip->value_fontset_id, dp->value_wc,

@@ -11,6 +11,7 @@
  *
  */
 
+#include "ol_utf8.h"
 #include <ol_button_.h>
 #include <ol_draw_.h>
 #include <ol_init_.h>
@@ -786,6 +787,20 @@ int state;
 		}
 	}
 #else  /* OW_I18N */
+    if (ol_utf8_enabled()) {
+        int end = 0, next;
+        if (max_width) {
+            while (string[end]) {
+                next = ol_utf8_next(string, end);
+                if (ol_utf8_width(info->dpy, TextFont_Struct(info)->fid,
+                                  string, next) > max_width) break;
+                end = next;
+            }
+            if (string[end] && (state & OLGX_MORE_ARROW)) more_flag = 1;
+            len = end;
+        }
+        width = ol_utf8_width(info->dpy, TextFont_Struct(info)->fid, string, len);
+    } else
 	if (max_width && XTextWidth(TextFont_Struct(info),
 								string, len) > max_width)
 	{
@@ -836,7 +851,10 @@ int state;
 		XDrawString(info->dpy, win, gc, x, y, mbs, len);
 
 #else  /* OW_I18N */
-	XDrawString(info->dpy, win, gc, x, y, string, len);
+    if (ol_utf8_enabled())
+        ol_utf8_draw(info->dpy, win, TextFont_Struct(info)->fid, gc,
+                     x, y, string, len);
+    else XDrawString(info->dpy, win, gc, x, y, string, len);
 #endif /* OW_I18N */
 
 	if (state & OLGX_INACTIVE)

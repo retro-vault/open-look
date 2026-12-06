@@ -38,6 +38,8 @@
 #include "mem.h"
 #include "olwm.h"
 #include "virtual-desktop.h"
+#include "session.h"
+#include "regional.h"
 #include "win.h"
 #include "menu.h"
 #include "defaults.h"
@@ -205,6 +207,15 @@ main(argc, argv)
         setenv("OPENWINHOME", OPENWINHOME_DEFAULT, 1);
 #endif
 
+    /* F5 starts olwm directly, bypassing the installed session wrapper. */
+    {
+        Regional_settings settings;
+        char error[256];
+        if (regional_load(&settings, error, sizeof(error)) < 0)
+            fprintf(stderr, "olwm: %s Using inherited settings.\n", error);
+        regional_environment(&settings);
+    }
+
 #ifdef MALLOCDEBUG
 	malloc_debug(MALLOCDEBUG);
 #endif /* MALLOCDEBUG */
@@ -354,6 +365,7 @@ olwm: Warning: '%s' is invalid locale for the LC_CTYPE category,\n\
 	/* Inform anyone who's waiting that we're ready. */
 	sendSyncSignal();
 
+	session_restore_layout(DefDpy);
 	EventLoop(DefDpy);
 	return ExitOLWM();
 }

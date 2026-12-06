@@ -14,6 +14,18 @@ int main(void)
     ClockOptions options = {0};
     FILE *fp;
 
+    /* Locale-sensitive display must not affect numeric preference parsing. */
+    const char *time_locales[] = { "en_US.UTF-8", "en_GB.UTF-8", "de_DE.UTF-8",
+        "fr_FR.UTF-8", "it_IT.UTF-8", "es_ES.UTF-8", "sl_SI.UTF-8" };
+    for (size_t i = 0; i < sizeof(time_locales) / sizeof(time_locales[0]); ++i) {
+        if (!setlocale(LC_TIME, time_locales[i]))
+            continue; /* The regional integration runner installs all seven. */
+        assert(clock_display_hour(0) == (i == 0 ? 12 : 0));
+        assert(clock_display_hour(13) == (i == 0 ? 1 : 13));
+        assert(strcmp(setlocale(LC_NUMERIC, NULL), "C") == 0);
+    }
+    assert(setlocale(LC_TIME, "C"));
+
     assert(mkdtemp(temporary) != NULL);
     memset(component, 'h', sizeof(component) - 1);
     component[sizeof(component) - 1] = '\0';

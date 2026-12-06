@@ -4,7 +4,9 @@ cmake_minimum_required(VERSION 3.16)
 
 # Source files
 set(SOURCES
+    ol_utf8.c
     ol_button.c
+    ol_button_align.c
     ol_color.c
     ol_draw.c
     ol_init.c
@@ -79,3 +81,6 @@ install(FILES ${HEADERS_PUBLIC}
 
 install(TARGETS olgx_static ARCHIVE DESTINATION lib
     COMPONENT Development EXCLUDE_FROM_ALL)
+
+set_source_files_properties(ol_utf8.c ol_button_align.c PROPERTIES
+    COMPILE_OPTIONS "-Wall;-Wextra;-Werror")

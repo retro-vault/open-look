@@ -9,7 +9,10 @@ STAGE="$ROOT_DIR/build/docker/runtime"
 BUILD="$ROOT_DIR/build/docker"
 
 prepare_image() {
-  docker build --tag "$IMAGE" --file "$ROOT_DIR/.vscode/Dockerfile" "$ROOT_DIR/.vscode"
+  docker build --tag "$IMAGE" --file "$ROOT_DIR/.vscode/Dockerfile" \
+    --build-arg "OPENLOOK_UID=$(id -u)" --build-arg "OPENLOOK_GID=$(id -g)" \
+    --build-arg "OPENLOOK_USER=$(id -un)" --build-arg "OPENLOOK_GROUP=$(id -gn)" \
+    --build-arg "OPENLOOK_HOME=$BUILD/home" "$ROOT_DIR"
 }
 
 build_inside() {
@@ -20,6 +23,16 @@ build_inside() {
   cmake --build "$BUILD" --parallel "$(nproc)"
 }
 
+preserve_legacy_layout() {
+  # Keep desktop preferences and layouts when the debug container is removed.
+  mkdir -p "$BUILD/home"
+  # Migrate an older temporary home without replacing a persistent layout.
+  if [[ ! -e "$BUILD/home/.xtoolplaces" ]]; then
+    docker cp "$CONTAINER:/tmp/.xtoolplaces" "$BUILD/home/.xtoolplaces" \
+      >/dev/null 2>&1 || true
+  fi
+}
+
 case "${1:-}" in
   build-inside)
     build_inside
@@ -27,7 +40,7 @@ case "${1:-}" in
   session-inside)
     build_inside
     fonts="$STAGE/share/fonts/openlook/bdf"
-    DISPLAY="$OPENLOOK_PARENT_DISPLAY" Xephyr :2 -resizeable -screen 1280x800 \
+    DISPLAY="$OPENLOOK_PARENT_DISPLAY" Xephyr :2 -screen 1920x1080 \
       -nolisten tcp -ac -fp "$fonts/misc,$fonts/75dpi,$fonts/100dpi,built-ins" \
       >"$BUILD/xephyr.log" 2>&1 < /dev/null &
     xephyr_pid=$!
@@ -76,10 +89,11 @@ case "${1:-}" in
         --env XAUTHORITY=/tmp/openlook.xauthority)
     fi
     # Remove only the dedicated debug container for this checkout.
+    preserve_legacy_layout
     docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
     docker run --detach --rm --platform linux/amd64 --name "$CONTAINER" \
       --user "$(id -u):$(id -g)" --cap-add SYS_PTRACE \
-      --env HOME=/tmp --env DISPLAY=:2 --env OPENLOOK_PARENT_DISPLAY="$DISPLAY" \
+      --env HOME="$BUILD/home" --env DISPLAY=:2 --env OPENLOOK_PARENT_DISPLAY="$DISPLAY" \
       --env OPENWINHOME="$STAGE" --env OPENLOOK_CONFIG_DIR="$STAGE/etc/openlook" \
       --env LD_LIBRARY_PATH="$STAGE/lib" \
       --env XENVIRONMENT="$ROOT_DIR/config/Xdefaults" \
@@ -104,6 +118,7 @@ case "${1:-}" in
     exec docker exec -i "$CONTAINER" "$@"
     ;;
   stop)
+    preserve_legacy_layout
     docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
     ;;
   *)

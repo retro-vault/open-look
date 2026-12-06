@@ -7,6 +7,8 @@
  * Adapted to the CMake build system by Tomaz Stih
  *
  */
+#include <xview_private/font_impl.h>
+#include "../../olgx/ol_utf8.h"
 #include <xview_private/p_list_.h>
 #include <xview_private/attr_.h>
 #include <xview_private/gettext_.h>
@@ -2203,11 +2205,17 @@ compute_dimensions(ip, dp)
 	while (XwcTextEscapement(font_set, dp->TITLE, dp->title_display_str_len)
 	       > max_string_width)
 #else
-	while (XTextWidth(font_struct, dp->title, dp->title_display_str_len)
-	       > max_string_width)
+        while (dp->title_display_str_len > 0 &&
+            (ol_utf8_enabled() ? ol_utf8_width(
+                (Display *)FONT_PRIVATE(ip->panel->bold_font)->display,
+                font_struct->fid, dp->title, dp->title_display_str_len)
+             : XTextWidth(font_struct, dp->title, dp->title_display_str_len))
+            > max_string_width)
 #endif /* OW_I18N */
 	{
-	    dp->title_display_str_len--;
+            dp->title_display_str_len = ol_utf8_enabled()
+                ? ol_utf8_prev(dp->title, dp->title_display_str_len)
+                : dp->title_display_str_len - 1;
 	}
     }
 
@@ -3218,7 +3226,13 @@ paint_row(dp, row)
 			  row->display_str_len
 			  );
 #else
-	    XDrawString(display, xid, gc_list[SCREEN_TEXT_GC],
+        if (ol_utf8_enabled())
+            ol_utf8_draw(display, xid, (Font)xv_get(font, XV_XID),
+                gc_list[SCREEN_TEXT_GC], string_rect.r_left,
+                string_rect.r_top +
+                (string_rect.r_height + panel_fonthome(font)) / 2 - 1,
+                row->string, row->display_str_len);
+        else XDrawString(display, xid, gc_list[SCREEN_TEXT_GC],
 			string_rect.r_left,
 			string_rect.r_top 
 				+ ((string_rect.r_height + panel_fonthome(font)) / 2) 
@@ -3647,10 +3661,16 @@ set_row_display_str_length(dp, row)
     row->display_str_len = row->string ? strlen(row->string) : 0;
     max_string_width = dp->list_box.r_width - LIST_BOX_BORDER_WIDTH -
 	ROW_MARGIN - dp->string_x;
-    while (XTextWidth(font_struct, row->string, row->display_str_len) >
-	   max_string_width) {
+    while (row->display_str_len > 0 &&
+        (ol_utf8_enabled() ? ol_utf8_width(
+            (Display *)FONT_PRIVATE(dp->font)->display, font_struct->fid,
+            row->string, row->display_str_len)
+         : XTextWidth(font_struct, row->string, row->display_str_len)) >
+        max_string_width) {
 #endif /* OW_I18N */
-	row->display_str_len--;
+        row->display_str_len = ol_utf8_enabled()
+            ? ol_utf8_prev(row->string, row->display_str_len)
+            : row->display_str_len - 1;
     }
 }
 

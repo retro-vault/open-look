@@ -551,6 +551,26 @@ typedef struct graphics_info {
  * Public function declarations
  */
 
+/* Non-standard text alignment values; zero selects the default on either axis. */
+#define OLGX_ALIGN_CENTER 0
+#define OLGX_ALIGN_TOP    1
+#define OLGX_ALIGN_BOTTOM 2
+#define OLGX_ALIGN_LEFT   3
+#define OLGX_ALIGN_RIGHT  4
+
+/* OpenLook extension: olgx_draw_button arguments followed by vertical and
+ * horizontal text alignment. Use TOP/CENTER/BOTTOM and LEFT/CENTER/RIGHT.
+ * Zero or invalid values select CENTER on the corresponding axis.
+ * Height zero uses Button_Height(info). Text is aligned inside the endcaps
+ * and a two-pixel vertical inset, reserving space for a menu mark. Oversized
+ * labels start at the content origin and are clipped to that content area.
+ * Pixmap/XImage labels retain the standard button behavior. The label is
+ * borrowed only for this call. Legacy olgx_draw_button behavior is unchanged.
+ */
+void olgx_draw_button_aligned(Graphics_info *info, Window win,
+    int x, int y, int width, int height, void *label, int state,
+    int valign, int halign);
+
 Graphics_info *   olgx_main_initialize();
 #ifdef OW_I18N
 /* olgx_i18n_initialize: Initialize i 18 n. */

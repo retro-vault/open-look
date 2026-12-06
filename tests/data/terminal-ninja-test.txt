@@ -1,0 +1,7 @@
+terminal-ninja-test.sh is an unmodified snapshot downloaded on 2026-12-06.
+Source: https://terminal.ninja/terminal-test.sh
+Guide: https://terminal.ninja/tools/terminal-test/
+SHA-256: 926d749c2914f5f92c383df45eb29d6181e5e1522471583c71968522563233f6
+The upstream script declares the MIT license and identifies terminal.ninja.
+It queries terminal identity through /dev/tty and prints visual test sequences.
+Tests run this pinned, inspected copy, never a network download piped to a shell.

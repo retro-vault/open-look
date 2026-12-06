@@ -52,7 +52,7 @@ extern int color;
 extern Description *allocate_desc_struct();
 extern Panel_setting add_change_bar();
 
-extern char *dgettext();
+extern char *dgettext(const char *domain, const char *message);
 
 #define LOCALIZE(s)	dgettext("props",s)
 #define MAX_VALUE(x,y) 	(((x) > (y)) ? (x) : (y))

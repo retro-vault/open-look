@@ -18,6 +18,29 @@ X11 system.  The only requirements for running
 .B olwm
 are that the server have the OPEN LOOK glyph and cursor fonts available.
 .\" ========================================================================
+.SH LINUX REGIONAL SETTINGS
+At startup, olwm loads the current user's saved date/time, numeric, currency
+and timezone preferences before launching applications. This includes direct
+development launches. Existing applications retain their environment.
+The openlook-session launcher additionally applies the saved XKB keyboard
+layout through openlook-regional. The historical internationalization options
+below describe OW_I18N builds; that build mode is not enabled in this Linux port.
+See openlook-regional(1) and props(1) for the implemented Linux settings.
+.SH SAVED WINDOW LAYOUT
+The workspace menu's Save Window Layout action writes a shell script to
+.BR ~/.xtoolplaces .
+After initializing the desktop, olwm automatically runs that script with
+.BR /bin/sh
+from the user's home directory. Applications inherit the current session
+environment. The script need not be executable. If no saved layout exists,
+startup continues normally; script errors are written to the session log.
+.LP
+Restoration happens once per X session. A root-window property survives
+Restart WM and prevents duplicate application launches. A new X session
+(including the next login after a reboot) restores the saved layout again.
+Remove or rename the script to disable restoration for subsequent sessions.
+Only the commands and geometry recorded by xtoolplaces can be restored;
+unsaved documents and arbitrary application state are not preserved.
 .SH OPTIONS
 .LP
 Most command-line options have counterparts in the resource database.  A 
@@ -611,6 +634,9 @@ EXIT
 Kills all applications and exits the window manager after getting
 confirmation from the user.  
 This is useful for exiting the entire window system.
+The default Linux workspace menu labels this action "Shutdown...". It ends
+OpenLook and its clients; it does not issue a system power-off request.
+Any subsequent logout or shutdown behavior belongs to the session wrapper.
 .TP
 EXIT_NO_CONFIRM
 Like EXIT but skips the confirmation notice.
@@ -650,6 +676,15 @@ Force an immediate rereading of the workspace menu customization file.
 will start a complete search for a menu file (as described in the
 .I Menu Customization
 section) and use the first valid file it finds.
+.TP
+REBOOT
+Ask for confirmation, then request a computer reboot using
+.BR "systemctl --no-ask-password --no-block reboot" .
+Cancel is the default.  This requires a Linux system with systemd and
+permission to reboot under the system's local policy.  If the request fails,
+a notice is displayed and the desktop stays open.  Save your work first.
+The F5 Docker development session cannot reboot the host computer.
+The default workspace menu labels this action "Restart...".
 .TP
 RESTART
 Restart the window manager by issuing an

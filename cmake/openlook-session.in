@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -e
 source "@CMAKE_INSTALL_PREFIX@/share/openlook/environment.sh"
-exec "$OPENWINHOME/bin/olwm" "$@"
+exec "$OPENWINHOME/bin/openlook-regional" --session \
+    "$OPENWINHOME/bin/olwm" "$@"

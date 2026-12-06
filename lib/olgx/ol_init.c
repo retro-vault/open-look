@@ -8,6 +8,7 @@
  *
  */
 
+#include "ol_utf8.h"
 #include <ol_init_.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,6 +59,8 @@ Pixmap stipple_pixmaps[];
     char string[2];
     int i;
     int num_colors;
+
+    ol_utf8_init();
 
     /* Malloc a ginfo struct  */
 

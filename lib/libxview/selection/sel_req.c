@@ -288,11 +288,9 @@ va_list	    valist;
     switch (attr) {
       case SEL_DATA: {
 	/* Initiate a blocking request */
-        /*arg = va_arg(valist, int);
-	return (Xv_opaque) SelBlockReq( sel_req, arg, va_arg(valist, int));*/
-        unsigned long length;
-        int format;
-	return (Xv_opaque) SelBlockReq( sel_req, &length, &format);
+        unsigned long *length = va_arg(valist, unsigned long *);
+        int *format = va_arg(valist, int *);
+        return (Xv_opaque) SelBlockReq(sel_req, length, format);
 	}
       case SEL_REPLY_PROC:
 	return (Xv_opaque) sel_req->reply_proc;

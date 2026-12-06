@@ -7,6 +7,7 @@
  * Adapted to the CMake build system by Tomaz Stih
  *
  */
+#include "../../olgx/ol_utf8.h"
 #include <xview_private/p_utl_.h>
 #include <xview_private/defaults_.h>
 #include <xview_private/gettext_.h>
@@ -880,7 +881,10 @@ panel_paint_text(pw, font_xid, color_index, x, y, str)
     XChangeGC(display, gc_list[SCREEN_NONSTD_GC],
 	      GCForeground | GCBackground | GCFunction | GCPlaneMask |
 	      GCFillStyle | GCFont, &gc_value);
-    XDrawString(display, xid, gc_list[SCREEN_NONSTD_GC], x, y, str,
+    if (ol_utf8_enabled())
+        ol_utf8_draw(display, xid, font_xid, gc_list[SCREEN_NONSTD_GC],
+                     x, y, str, strlen(str));
+    else XDrawString(display, xid, gc_list[SCREEN_NONSTD_GC], x, y, str,
 		strlen(str));
 #endif /* OW_I18N */
 }

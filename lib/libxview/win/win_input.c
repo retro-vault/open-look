@@ -7,6 +7,8 @@
  * Adapted to the CMake build system by Tomaz Stih
  *
  */
+#include "../../olgx/ol_utf8.h"
+#include "win_utf8.h"
 #include <xview_private/win_input_.h>
 #include <xview_private/defaults_.h>
 #include <xview_private/gettext_.h>
@@ -703,6 +705,10 @@ xevent_to_event(display, xevent, event, pwindow)
 	        }
 	    }
 	    if (!window) {
+                if (ol_utf8_enabled() && XFilterEvent(xevent, None)) {
+                    *pwindow = XV_NULL;
+                    return 0;
+                }
 #ifdef OW_I18N
                 if (XFilterEvent(xevent, NULL) == True) {
 	           *pwindow = NULL;
@@ -713,6 +719,11 @@ xevent_to_event(display, xevent, event, pwindow)
 	    }
 	}
 	win = WIN_PRIVATE(window);
+
+        if (xv_utf8_filter(xevent)) {
+            *pwindow = XV_NULL;
+            return 0;
+        }
 
     	/* Get server info */
     	DRAWABLE_INFO_MACRO(window, info);
@@ -825,7 +836,12 @@ ContProcess:
       case KeyPress:
       case KeyRelease:{
 	    XKeyEvent      *ek = (XKeyEvent *) xevent;
-	    static char     buffer[BUFFERSIZE];
+#ifdef OW_I18N
+            static char buffer[BUFFERSIZE];
+#else
+            static char *buffer;
+            static size_t buffer_capacity;
+#endif
 	    static int      buf_length = 0;
 	    KeySym          ksym, sem_ksym, acc_ksym;
 	    unsigned int    key_value;
@@ -862,6 +878,13 @@ ContProcess:
 		buffer_backup = buffer;
 	    }
 	    else
+#endif
+#ifndef OW_I18N
+            if (!buffer) {
+                buffer_capacity = ol_utf8_enabled() ? 64 : BUFFERSIZE + 1;
+                buffer = calloc(buffer_capacity, 1);
+                if (!buffer) goto Default;
+            }
 #endif
 	    XV_BZERO(buffer, buf_length);
 
@@ -951,8 +974,13 @@ DoLookup:
 		    if (ret_status == XLookupNone)
 			goto Default;
 #else /* OW_I18N */
-		    buf_length = XLookupString(ek, buffer, BUFFERSIZE, &ksym,
-					       compose_status);
+            if (ol_utf8_enabled())
+                buf_length = xv_utf8_lookup(ek, &buffer, &buffer_capacity,
+                                            &ksym, compose_status);
+            else
+                buf_length = XLookupString(ek, buffer, BUFFERSIZE, &ksym,
+                                           compose_status);
+            buffer[buf_length] = 0;
 #endif /* OW_I18N */
 		    break;
 		}
@@ -1059,6 +1087,8 @@ DoLookup:
 	    if (keyboard_key)
 		sem_action = key_sem_map[(sem_ksym & 0xFF) + modifiers] |
 		    XVIEW_SEMANTIC;
+            else if (ol_utf8_enabled() && (ksym > 0xff || buf_length > 1))
+                sem_action = ACTION_NULL_EVENT;
 	    else
 		sem_action = ascii_sem_map[(sem_ksym & 0xFF) + modifiers] |
 		    XVIEW_SEMANTIC;
@@ -1079,7 +1109,8 @@ DoLookup:
 	     * This overrides window accelerators as well as semantic actions
 	     */
 	    acc_map = (u_char *) xv_get(server_public, SERVER_ACCELERATOR_MAP);
-	    if (acc_map && acc_map[(acc_ksym & 0xFF) + acc_modifiers])  {
+	    if ((!ol_utf8_enabled() || ksym <= 0xff || keyboard_key) &&
+                acc_map && acc_map[(acc_ksym & 0xFF) + acc_modifiers])  {
 		XEvent		*xevent = event_xevent(event);
                 XKeyEvent	*ek = (XKeyEvent *) xevent;
 		Frame		frame;
@@ -1134,7 +1165,8 @@ DoLookup:
 #ifdef OW_I18N
 		((ret_status == XLookupNone) && (sem_action == ACTION_NULL_EVENT))) {
 #else
-		((ksym == NoSymbol) && (sem_action == ACTION_NULL_EVENT))) {
+        ((ksym == NoSymbol) && (!ol_utf8_enabled() || buf_length == 0) &&
+         (sem_action == ACTION_NULL_EVENT))) {
 #endif
 		*pwindow = 0;
 		return (TRUE);

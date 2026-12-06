@@ -19,6 +19,7 @@ static  char sccsid[] = "@(#)cmdtool.c 15.61 93/06/28";
  */
 
 #include "app-icon.h"
+#include "terminal.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -129,6 +130,18 @@ main(argc,argv)
 	int     cmdline_count = 0;
 	char	cmdline2[50];
 	Server_image  cmd_pixmap, cmd_mask_pixmap;
+
+        /* Keep the historical editable transcript and shelltool available.
+         * New emulation is private to cmdtool; TTY/TERMSW APIs are unchanged. */
+        const char *launch_name = filename ? filename + 1 : argv[0];
+        if (!strcmp(launch_name, "cmdtool")) {
+            if (argc > 1 && !strcmp(argv[1], "--legacy")) {
+                memmove(argv + 1, argv + 2, (size_t)(argc - 1) * sizeof(*argv));
+                argc--;
+            } else {
+                exit(cmdtool_terminal_main(argc, argv));
+            }
+        }
 
 	
 #ifdef GPROF

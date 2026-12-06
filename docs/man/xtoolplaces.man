@@ -44,6 +44,16 @@ addition, it could only save applications that correctly saved their startup
 state in WM_COMMAND.  Since I needed different initialization files depending
 on what machine I was on and I used applications that weren't "well-behaved",
 this became a little limited.  Therefore, xtoolplaces was born.
+.SH OPENLOOK SESSION RESTORATION
+The OpenLook workspace menu's Save Window Layout action writes ~/.xtoolplaces.
+On the next fresh X session, olwm executes this file with /bin/sh from the
+user's home directory after initializing the desktop. The script need not be
+executable. Restart WM within the same X session does not launch a second copy.
+Remove or rename the file to disable restoration for future sessions.
+.PP
+This restores the commands and geometry captured by xtoolplaces, not unsaved
+documents or arbitrary internal application state. A file written with -f to
+another pathname is not automatically restored by olwm.
 .SH OPTIONS
 Descriptions of the '-a', '-c', '-i', '-m', and '-s' options are listed in greater
 detail in following sections.  A description of resources is listed in

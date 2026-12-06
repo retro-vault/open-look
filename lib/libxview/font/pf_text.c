@@ -7,6 +7,8 @@
  * Adapted to the CMake build system by Tomaz Stih
  *
  */
+#include <xview_private/font_impl.h>
+#include "../../olgx/ol_utf8.h"
 #include <xview_private/pf_text_.h>
 #include <xview_private/svrim_ops_.h>
 #include <xview_private/pw_read_.h>
@@ -15,7 +17,6 @@
 #include <pixrect/pixfont.h>
 #ifdef OW_I18N
 #include <xview/xv_i18n.h>
-#include <xview_private/font_impl.h>
 #endif /* OW_I18N */
 #include <xview/font.h>
 #include <xview_private/portable.h>
@@ -224,6 +225,12 @@ xv_pf_textwidth(len, pf, str)
      * It is not initialized like overall_ink_extents above because the MIT 
      * build (using cc), complains about "no automatic aggregate initialization"
      */
+    if (ol_utf8_enabled() && xv_get(pf, FONT_TYPE) == FONT_TYPE_TEXT) {
+        size.x = ol_utf8_width((Display *)FONT_PRIVATE(pf)->display,
+                              font_info->fid, str, len);
+        size.y = font_info->ascent + font_info->descent;
+        return size;
+    }
     XV_BZERO(&overall_return, sizeof(XCharStruct));
 
 #ifdef OW_I18N

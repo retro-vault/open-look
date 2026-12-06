@@ -1,0 +1,70 @@
+.TH openlook-regional 1 "December 2026" OpenLook
+.SH NAME
+openlook-regional \- configure OpenLook keyboard, regional formats and timezone
+.SH SYNOPSIS
+.B openlook-regional
+.RB [ --list " | " --list-timezones " | " --show ]
+.br
+.B openlook-regional
+.BI --set " profile"
+.RB [ --apply-keyboard ]
+.br
+.B openlook-regional
+.RB [ --keyboard " profile"]
+.RB [ --time " profile"]
+.RB [ --numeric " profile"]
+.RB [ --currency " profile"]
+.RB [ --timezone " zone|system"]
+.RB [ --apply-keyboard ]
+.br
+.B openlook-regional --session
+.I command arguments...
+.SH DESCRIPTION
+Save independent keyboard, date/time, number, and currency choices for the
+current user. Profiles are system, us, gb, de, fr, it, es, and si, in that order.
+They select inherited settings, US English, UK English, German, French,
+Italian, Spanish, and Slovenian respectively. The interface is not translated.
+.PP
+Timezone is independent of the locale profiles. --timezone accepts an installed
+IANA name such as Europe/Ljubljana, Europe/London, or America/New_York.
+--list-timezones prints common choices; other installed zoneinfo names are also
+accepted. UTC selects UTC. system preserves the inherited TZ environment or
+the operating system timezone when TZ is unset. The tzdata package supplies
+timezone and daylight-saving rules. System-wide time settings are not modified.
+.PP
+Setting commands save preferences. --set selects a profile for all four fields.
+It preserves the timezone, except --set system also resets timezone inheritance.
+Individual field options change only those fields. --apply-keyboard also runs
+setxkbmap on the current DISPLAY, preserving the model and XKB options and
+clearing an old variant. Without this flag, keyboard changes wait until login.
+.PP
+Format selections require installed UTF-8 locales. Invalid selections or
+unavailable locales prevent saving. The system profile leaves inherited
+settings alone; it does not reconstruct a previously active keyboard map.
+.PP
+--session loads saved preferences, applies the selected keyboard, exports
+LC_TIME, LC_NUMERIC, LC_MONETARY and TZ as selected, then executes the command.
+It is used by openlook-session. Invalid files or missing dependencies are
+reported and inherited settings are used where possible, without blocking login.
+Existing applications keep their environment. LC_ALL is expanded into its
+individual effective categories when necessary to permit explicit overrides.
+LANG, character encoding, and message language otherwise remain inherited.
+olwm also loads saved format and timezone settings when started directly,
+including from F5. Restart the desktop session to apply changes to applications.
+For an individual application, use openlook-regional --session command.
+.SH FILES
+.TP
+$XDG_CONFIG_HOME/openlook/internationalization.conf
+Data-only key=value preferences, including timezone=IANA-name or timezone=system.
+Older files without timezone inherit the session setting.
+An unset or relative XDG_CONFIG_HOME uses
+$HOME/.config/openlook/internationalization.conf. Writes replace the file
+atomically with permissions 0600.
+.SH LIMITATIONS
+Layout selection does not add character conversion, Unicode rendering, or
+Unicode editing to XView. Applications must honor locale categories to use
+the selected formats. Current choices support one keyboard layout at a time.
+.SH SEE ALSO
+.BR props (1),
+.BR setxkbmap (1),
+.BR locale (7)

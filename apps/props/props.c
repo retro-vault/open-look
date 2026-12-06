@@ -17,6 +17,7 @@ static char sccsid[] = "@(#)props.c 1.64 91/09/14";
 #include <ctype.h>
 #include <string.h>
 #include "props.h"
+#include "regional_props.h"
 
 #include <xview/text.h>
 #include <xview/font.h>
@@ -155,6 +156,11 @@ apply_props_proc(panel_item, event)
     Description *id;
     int         result;
     Event       ie;
+
+    if (panel_item && current_panel == panel_group[LOCALIZATION_PANEL + color]) {
+        apply_localization();
+        return;
+    }
 
     if (panel_item) {
 	result = notice_prompt(frame, NULL,
@@ -302,19 +308,17 @@ reset_props_proc(panel_item, event)
     Event      *event;
 {
 	
-    extern Panel_item l10n_bs;
+    if (current_panel == panel_group[LOCALIZATION_PANEL + color]) {
+        reset_localization();
+        return;
+    }
 
     defaults_init_db();
     defaults_load_db(NULL);
     defaults_load_db(user_defaults);
 
-    /* 
-     * Localization values for Specific Settings based on
-     * Basic Setting.  reset_localization() added since 
-     * set_props_values() does not understand this dependency.
-     */
-    if (!xv_get(l10n_bs, PANEL_INACTIVE))
-    	reset_localization();
+    /* Regional preferences use their own file, not the X resource database. */
+    reset_localization();
 
     set_props_values(panel_item, event);
 
@@ -746,6 +750,8 @@ factory_choice(panel_item, event)
 
     if (factory == showing_factory)
 	return;
+
+    localization_factory(factory);
 
     if (factory) {
 	if (!saved_defaults[0]) {

@@ -34,6 +34,7 @@ add_custom_target(openlook_terminfo ALL
 install(DIRECTORY "${OPENLOOK_TERMINFO_DIR}/" DESTINATION share/terminfo)
 
 set(OPENLOOK_MAN_PAGES
+    openlook-regional
     filemgr
     clock
     cmdtool

@@ -14,4 +14,10 @@ if(NOT result EQUAL 0)
 endif()
 # This destination is validated at configure time; it contains generated files only.
 file(REMOVE_RECURSE "@OPENLOOK_STAGE_DIR@")
+if(EXISTS "@OPENLOOK_STAGE_DIR@")
+    message(FATAL_ERROR
+        "Cannot remove generated installation tree @OPENLOOK_STAGE_DIR@. "
+        "Check its ownership and directory permissions. "
+        "Run container builds as the host user, as .vscode/openlook-docker.sh does.")
+endif()
 file(RENAME "${package_root}" "@OPENLOOK_STAGE_DIR@")

@@ -86,6 +86,8 @@ extern int RefreshFunc();
 extern int ClipboardFunc();
 extern int PrintScreenFunc();
 extern int ExitFunc();
+extern int RebootFunc(Display *dpy, WinGeneric *winInfo, MenuInfo *menuInfo,
+                      int idx);
 extern int ExitNoConfirmFunc();
 extern int PropertiesFunc();
 extern int SaveWorkspaceFunc();
@@ -336,10 +338,10 @@ getBuiltinMenu()
 
 	buttons[b++] = createSeparatorButton();
 
-	buttons[b++] = createSimpleButton(GetNewText("Exit WM"), NULL,
-									  ExitOLWM, NULL);
+	buttons[b++] = createSimpleButton(GetNewText("Restart..."), NULL,
+									  RebootFunc, NULL);
 
-	buttons[b++] = createSimpleButton(GetNewText("Exit..."), NULL,
+	buttons[b++] = createSimpleButton(GetNewText("Shutdown..."), NULL,
 									  ExitFunc, NULL);
 
 	assert(b == NBUTTONS);
@@ -1241,6 +1243,7 @@ struct _svctoken
 	{"CLIPBOARD", ClipboardFunc, ServiceToken},
 	{"PRINT_SCREEN", PrintScreenFunc, ServiceToken},
 	{"EXIT", ExitFunc, ServiceToken},
+	{"REBOOT", RebootFunc, ServiceToken},
 	{"EXIT_NO_CONFIRM", ExitNoConfirmFunc, ServiceToken},
 	{"WMEXIT", ExitOLWM, ServiceToken},
 	{"PROPERTIES", PropertiesFunc, ServiceToken},

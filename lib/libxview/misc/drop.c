@@ -119,8 +119,8 @@ HandleNewDrop(ev, cM, window, buffer, bsize)
 {
     Selection_requestor  sel;
     char 		*buf;
-    int			 length,
-			 format,
+    unsigned long        length;
+    int                  format,
 			 NoDelete = False;
 
     sel = xv_create(window, SELECTION_REQUESTOR,
@@ -147,7 +147,8 @@ HandleNewDrop(ev, cM, window, buffer, bsize)
                                  * data was successful.
                                  */
     if (event_action(ev) == ACTION_DRAG_MOVE && !NoDelete) {
-        int length, format;
+        unsigned long length;
+        int format;
         xv_set(sel, SEL_TYPE_NAME, "DELETE", NULL);
         (void)xv_get(sel, SEL_DATA, &length, &format);
     }

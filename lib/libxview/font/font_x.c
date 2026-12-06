@@ -7,6 +7,7 @@
  * Adapted to the CMake build system by Tomaz Stih
  *
  */
+#include "../../olgx/ol_utf8.h"
 #include <xview_private/font_x_.h>
 #include <xview_private/mem_.h>
 #include <stdio.h>
@@ -210,5 +211,6 @@ xv_unload_x_font(display, font_opaque)
     register Display *display;
     Xv_opaque       font_opaque;
 {
+    ol_utf8_forget_font(display, ((XFontStruct *)font_opaque)->fid);
     XFreeFont(display, (XFontStruct *) font_opaque);
 }

@@ -7,6 +7,8 @@
  * Adapted to the CMake build system by Tomaz Stih
  *
  */
+#include <xview_private/font_impl.h>
+#include "../../olgx/ol_utf8.h"
 #include <xview_private/om_render_.h>
 #include <xview_private/help_.h>
 #include <xview_private/gettext_.h>
@@ -2399,6 +2401,10 @@ menu_window_paint(m, window)
     	    XTextExtents(font_info, mi->image.string, text_length,
                          &text_direction, &text_ascent, &text_descent,
 			 &text_overall_return);
+            if (ol_utf8_enabled())
+                text_overall_return.width = ol_utf8_width(
+                    (Display *)FONT_PRIVATE(font)->display, font_info->fid,
+                    mi->image.string, text_length);
 #endif /* OW_I18N */
 	    x = MENU_TITLE_MARGIN;
 	    width = m->menurect.r_width - 2*MENU_TITLE_MARGIN;

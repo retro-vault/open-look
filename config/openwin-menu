@@ -17,5 +17,5 @@ SEPARATOR
 
 SEPARATOR
 
-"Exit WM"		WMEXIT
-"Exit..."		EXIT
+"Restart..."		REBOOT
+"Shutdown..."		EXIT

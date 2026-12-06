@@ -1,6 +1,6 @@
 .\" @(#)clock.1 1.23 90/02/26 SMI; 
 .\" Updated 6/7/90
-.TH CLOCK 1 "11 June 1990
+.TH CLOCK 1 "6 December 2026" "OpenLook"
 .SH NAME
 clock - display the time in an icon or window
 .SH SYNOPSIS
@@ -17,6 +17,21 @@ a window or icon. When the window is open,
 can display
 the time in  either analog or digital format. 
 The clock window is scalable in either format.
+.SH REGIONAL SETTINGS
+The Linux clock initializes LC_TIME from its environment. The date label uses
+the locale's numeric date format, and digital and icon times follow its
+12/24-hour convention. Local time and daylight-saving rules follow TZ, or
+the system timezone when TZ is unset.
+.PP
+Choose formats and timezone in Workspace Properties, Localization. Saved
+settings apply at the next desktop start; an already running clock retains
+its environment. To start one clock with the saved preferences immediately:
+.PP
+.nf
+openlook-regional --session clock
+.fi
+.PP
+These preferences do not change the system clock or system-wide timezone.
 .SH USAGE
 When the
 .B clock

@@ -13,7 +13,7 @@ def check(root):
     assert {path.name for path in prefix.iterdir()} == {"bin", "lib", "share"}
     programs = (
         "olwm filemgr clock cmdtool shelltool textedit props xtoolplaces "
-        "olwmslave disktool vwm xcalc mosaix openlook-session"
+        "olwmslave disktool vwm xcalc mosaix openlook-session openlook-regional"
     ).split()
     for program in programs:
         path = prefix / "bin" / program
@@ -30,6 +30,8 @@ def check(root):
         "share/openlook/icons/bw-theme/calculator.xpm", "share/xsessions/openlook.desktop",
         "share/man/man1/olwm.1", "share/man/man1/xcalc.1",
         "share/locale/C/props/basic_setting", "share/terminfo/s/sun-cmd",
+        "share/fonts/openlook/terminal/SymbolsNerdFontMono-Regular.ttf",
+        "share/fonts/openlook/terminal/LICENSE",
     ):
         assert (prefix / resource).is_file(), resource
     for leaf in ("misc", "75dpi", "100dpi"):

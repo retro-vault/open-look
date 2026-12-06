@@ -28,6 +28,7 @@ Source tree:
 - `config`: default menus and app-defaults
 - `docs/man`: window manager and accessory manual page sources
 - [C coding standards](docs/standards/C-CODING-STYLE.md): development rules
+- [Documentation index](docs/README.md): architecture, configuration, manuals and tests
 
 Build/staging layout:
 
@@ -65,12 +66,15 @@ Requirements:
   Modern glibc no longer ships `<rpc/rpc.h>` at the top level; headers
   live under `/usr/include/tirpc` and CMake adds that include path.
 - Boost
-- `libnsl-dev` development library for the public client interface library for NIS (Network Information Service / Yellow Pages) and NI
+- `libnsl` development library for the NIS client interface
 - `libXrandr` development library for xrandr to allow the capture of events
-- `libxpm-dev` development library for libxpm, X11 pixmap library
 - Standard C math library (`libm`, usually provided by libc toolchain)
 - Terminfo compiler (`tic`, provided by ncurses)
 - X11 font index generator (`mkfontdir`, required at configure time)
+- Cmdtool: pkg-config, libvterm 0.1.4 or newer, Pango/Cairo, Fontconfig,
+  libsixel, libpng and zlib development packages. Install Fira Code, Noto CJK
+  and Noto Color Emoji fonts for the complete visual feature set; the Nerd
+  Font symbols font is bundled. The Docker image includes these dependencies.
 
 Recommended package install commands:
 
@@ -78,27 +82,43 @@ Debian/Ubuntu:
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential cmake libx11-dev libxext-dev libxpm-dev libxrender-dev libtirpc-dev xutils-dev ncurses-bin libboost-dev libnsl-dev libxrandr-dev libXrandr-devel libXpm-devel
-
-
-Fedora/RHEL
-```bash
-sudo dnf config-manager --set-enabled crb
-sudo dnf install -y gcc gcc-c++ make cmake libX11-devel libXext-devel libXpm-devel libXrender-devel \
-  libtirpc-devel mkfontscale mkfontdir xset fontconfig ncurses boost-devel git-core \ 
-  libXrandr-devel libnsl2-devel libtirpc-devel rpcsvc-proto-devel quota-devel
-
+sudo apt install -y build-essential cmake libx11-dev libxext-dev libxpm-dev \
+  libxrender-dev libtirpc-dev xutils-dev ncurses-bin ncurses-term libboost-dev \
+  libnsl-dev libxrandr-dev pkg-config libvterm-dev libpango1.0-dev \
+  libfontconfig1-dev libsixel-dev libpng-dev zlib1g-dev fonts-firacode \
+  fonts-noto-cjk fonts-noto-color-emoji
 ```
 
+Fedora:
+
+```bash
+sudo dnf install -y gcc gcc-c++ make cmake libX11-devel libXext-devel libXpm-devel libXrender-devel \
+  libtirpc-devel mkfontscale mkfontdir xset fontconfig ncurses boost-devel git-core \
+  libXrandr-devel libnsl2-devel rpcsvc-proto-devel quota-devel pkgconf-pkg-config \
+  libvterm-devel pango-devel fontconfig-devel libsixel-devel libpng-devel zlib-devel \
+  fira-code-fonts google-noto-color-emoji-fonts
+```
+
+Install the Noto CJK fonts available for your Fedora release as well. Terminal
+development packages include [libvterm-devel](https://packages.fedoraproject.org/pkgs/libvterm/libvterm-devel/)
+and [libsixel-devel](https://packages.fedoraproject.org/pkgs/libsixel/).
+RHEL-family package names and repository availability vary by release; use the
+dependency list above rather than assuming the Fedora command applies unchanged.
 
 Arch Linux:
 
 ```bash
 sudo pacman -S --needed base-devel cmake libx11 libxext libxpm libxrender libtirpc xorg-mkfontscale \
-  xorg-mkfontdir ncurses boost-libs libnsl libxrandr libxpm rpcsvc-proto xorg-xset xorg-xlsfonts
-
+  ncurses boost libnsl libxrandr rpcsvc-proto xorg-xset xorg-xlsfonts pkgconf \
+  libvterm pango fontconfig libsixel libpng zlib ttf-fira-code noto-fonts-cjk noto-fonts-emoji
 ```
 
+Arch supplies [libvterm](https://archlinux.org/packages/extra/x86_64/libvterm/),
+[libsixel](https://archlinux.org/packages/extra/x86_64/libsixel/) and
+[Fira Code](https://archlinux.org/packages/extra/any/ttf-fira-code/) in Extra.
+The native package examples are dependency guidance; the automated full build
+uses the Debian-based development image. Regional settings additionally need
+installed locales, `tzdata`, `setxkbmap` and XKB data, as described below.
 
 Build commands:
 
@@ -148,8 +168,10 @@ In VS Code, select **Tasks: Run Task → build (Docker)**, or select
 **Debug workspace (OpenLook Docker)** and press F5 to build and debug only
 `olwm`. Debugging requires the VS Code C/C++ extension and a local Linux
 X11/XWayland desktop with `DISPLAY` and its X authority credentials available
-to VS Code. Xephyr runs inside Docker and displays a window on that desktop;
-compilation alone does not require a display. The native debug profile remains
+to VS Code. Xephyr runs inside Docker and displays a window on that desktop.
+Both F5 profiles use a fixed Full HD (1920×1080) desktop. Host window resizing
+does not change the nested desktop resolution.
+Compilation alone does not require a display. The native debug profile remains
 available separately.
 
 Docker uses `build/docker/` for intermediates and `build/docker/runtime/` for
@@ -157,9 +179,26 @@ unstripped development binaries. F5 builds the full package into `bin/` and
 launches `build/docker/runtime/bin/olwm`. The native profile launches
 `build/runtime/bin/olwm`. The repository is mounted at the same absolute path
 inside the container so source breakpoints resolve. Builds run as your host
-user to preserve file ownership. The debugger uses container GDB through
+user to preserve file ownership. The image also creates matching user/group
+accounts so terminal prompts and commands such as `groups` resolve their names.
+The debug account's home is `build/docker/home`. The debugger uses container GDB through
 `docker exec`; no host GDB is needed. The debug container receives
 `SYS_PTRACE` and access to the host X socket and authority file for Xephyr.
+
+The Docker image includes the seven UTF-8 locales used by the Localization
+presets. Locale data must be installed inside the container; host locales are
+not inherited. Stop and restart F5 after updating the Dockerfile so the session
+uses the rebuilt image.
+
+**Properties → Localization → Timezone** selects an independent per-user
+timezone, including UTC and common US/European zones. Choose **Other (IANA name)**
+for another installed zone, such as `Asia/Tokyo`; press Return to preview it.
+Apply saves the choice. Stop and restart F5 (or log in again) to apply it to
+the clock, terminal and other desktop applications. Running applications retain
+their existing timezone. **Use system settings** inherits the session/container
+timezone. The Docker image includes `tzdata` for daylight-saving rules.
+The equivalent command is `openlook-regional --timezone Europe/Ljubljana`;
+`openlook-regional --session clock` launches an individual app with saved settings.
 
 MosaiX is included in the full build. Docker builds use the pinned CEF
 distribution under `build/docker/deps/cef/source`, downloading it on first
@@ -190,8 +229,8 @@ disk-tool for Disk tool. Disk tool uses the label `Disk tool` for both its windo
 and minimized icon.
 Clock keeps its original face in the open window and uses the supplied square
 frame with live hour/minute hands only in its minimized icon. Digital mode and
-the seconds/date options remain available. Its icon label shows local time in
-24-hour `HH:MM` format. MosaiX uses the label `MosaiX`, and an unnamed Text Editor
+the seconds/date options remain available. Its icon label shows local time using
+the locale's 12/24-hour convention. MosaiX uses the label `MosaiX`, and an unnamed Text Editor
 document uses `No file`. Theme artwork is shifted up eight pixels within each
 64px PNG to leave room for the native labels.
 Regenerate the checked-in XPM files with `python3 tools/convert-app-icons.py`
@@ -220,6 +259,15 @@ session is interrupted, use **openlook: stop Docker session** or:
 ```bash
 bash .vscode/openlook-docker.sh stop
 ```
+
+## Button text alignment extension
+
+`olgx_draw_button_aligned()` takes the same arguments as `olgx_draw_button()`,
+followed by `valign` and `halign`. Pass `0, 0` for centered text, or use
+`OLGX_ALIGN_TOP/BOTTOM` and `OLGX_ALIGN_LEFT/RIGHT`. The existing button API and
+application appearance remain unchanged. See
+[button-alignment.md](docs/architecture/button-alignment.md) for examples and
+pixel tests.
 
 ## Compact menu panel fitting
 
@@ -318,12 +366,72 @@ debug binaries stay outside the installation package.
 Both the staged and installed `bin` directories include a relative
 `shelltool -> cmdtool` symlink, which starts the terminal in shelltool mode.
 
-`cmdtool` uses `TERM=sun-cmd`. The build compiles its terminal description
+`cmdtool` now uses `TERM=xterm-256color` and `COLORTERM=truecolor`, with an
+OPEN LOOK canvas backed by libvterm and a real shell PTY. The shell provides
+command history, completion and line editing. The terminal supports 256/RGB
+colors, alternate screens, Unicode box drawing, font fallback, ligatures,
+joined emoji, colored underline styles, OSC 8 hyperlinks and inline Sixel/Kitty
+images. Ctrl-click a hyperlink to open it; hovering shows its URL in the footer.
+
+Arrows, Home/End, Insert/Delete, Page Up/Down, F1–F12 and modified keys are sent
+to the shell or full-screen program. Ctrl-C/D/R/A/E/U/K/W and Alt-B/F retain
+their usual shell behavior. Ctrl-Shift-C/V copy/paste, middle-click or Shift-Insert
+pastes the primary selection, and Shift-PageUp/Down or the mouse wheel browses
+scrollback. Hold Shift to select text when an application enables mouse reporting.
+Scrollback holds up to 10,000 lines; it is separate from persistent shell history.
+
+Use `cmdtool -e program args...` to run a program, or `cmdtool -I command` to
+send an initial command to the shell. `cmdtool -Ww 110 -Wh 45` opens a larger
+terminal. The X resource `cmdtool.terminalFont` selects a Pango font description
+(default `Fira Code 11`); standard `-fg` and `-bg` options set default colors.
+
+`cmdtool --legacy` retains the original editable transcript and its options;
+`shelltool` also keeps the historical terminal. Public XView TTY and TERMSW
+APIs are unchanged. These legacy modes use `TERM=sun-cmd`.
+The build compiles that terminal description
 into `share/terminfo` in both the staged tree and the installed prefix.
-`cmdtool` adds `$OPENWINHOME/share/terminfo` to `TERMINFO_DIRS` for its child
+Legacy cmdtool adds `$OPENWINHOME/share/terminfo` to `TERMINFO_DIRS` for its child
 processes, preserving existing search paths and the system defaults. This
 allows Vim, `clear`, and other terminfo applications to recognize `sun-cmd`
 even when the host's terminal database omits it.
+
+For a visual check, run `terminal-test` inside cmdtool in the Docker desktop.
+It works from any directory and uses the bundled terminal.ninja script without
+network access. Enlarge the window to see all rows. After updating the Docker
+image, stop and restart F5 to make the command available.
+
+Terminal regression checks (inside the development image):
+
+```bash
+cmake --build build/docker --target terminal_model_test cmdtool
+build/docker/tests/terminal_model_test
+python3 tests/run-terminal.py --build build/docker
+```
+
+The UI test runs the inspected, pinned `tests/data/terminal-ninja-test.sh` in
+isolated Xephyr and saves `build/docker/terminal-test/terminal-ninja.png`.
+It also exercises actual key sequences, shell history/completion, clipboard,
+Vim, hyperlinks, resize and scrollback. Inline images are bounded to 4096×4096
+and 4,194,304 pixels per image, with at most 64 images and 32 MiB retained per
+screen image list. Kitty supports
+inline RGB/RGBA/PNG transfers, chunks, compression, display and deletion;
+file/shared-memory transfers and animation are not implemented. This is an
+xterm-compatible terminal, not a claim to implement every xterm or Kitty extension.
+
+Emoji rendering uses installed fonts and general sequence handling, rather than
+a list of test characters. Coverage is incomplete: keycaps, subdivision flags,
+some newer sequences and complex grapheme widths still need work. PNG can be
+sent with an inline Kitty graphics encoder; PNG or JPEG can also be converted
+to Sixel using ImageMagick in the Docker terminal:
+
+```bash
+convert picture.png -resize '640x480>' sixel:-
+convert photo.jpg -resize '640x480>' sixel:-
+```
+
+See [terminal architecture and usage](docs/architecture/terminal.md) for protocol
+scope, keyboard controls, fonts and testing, and [the test guide](docs/testing.md)
+for the complete feature regression commands.
 
 ## Font installation (important)
 
@@ -352,6 +460,43 @@ If `mkfontdir` is missing, install your distro's X font utilities package.
 
 ## Runtime resources and defaults
 
+Workspace Properties (`props`) provides independent keyboard, date/time, number,
+and currency presets under **Localization**: US English, UK English, German,
+French, Italian, Spanish, and Slovenian. The interface stays in English.
+**Use system settings** inherits the existing configuration. Apply changes the
+keyboard immediately and saves format selections for the next OpenLook login.
+Timezone is a separate per-user choice, also applied at the next desktop start.
+Reset discards pending edits. The clock follows the selected date and 12/24-hour
+conventions; other applications must honor the exported locale categories.
+
+Keyboard selection needs `setxkbmap` and XKB data (`x11-xkb-utils` and `xkb-data`
+on Debian/Ubuntu). Regional formats need the corresponding installed UTF-8
+locales; use your distribution's locale tools, such as `dpkg-reconfigure locales`.
+Missing locales are reported without silently substituting another country.
+
+Preferences are saved in `$XDG_CONFIG_HOME/openlook/internationalization.conf`
+(default `~/.config/openlook/internationalization.conf`). The installed
+`openlook-session` restores them before starting the window manager. For example:
+
+```sh
+openlook-regional --list
+openlook-regional --set gb --apply-keyboard
+openlook-regional --keyboard si --time gb --numeric si --currency si
+openlook-regional --timezone Europe/Ljubljana
+```
+
+Use `openlook-regional --session olwm` for a development session, or
+`openlook-regional --session clock` to launch one application with saved formats.
+For the new opt-in UTF-8 panel labels and single-line fields, launch an
+application with `OPENLOOK_UTF8=1`, for example `OPENLOOK_UTF8=1 props`.
+Existing public APIs and legacy mode are preserved. Install Unicode X11 bitmap
+fonts (`xfonts-base` on Debian/Ubuntu). Multiline text editors, legacy terminal
+widgets and window-manager title drawing still need separate UTF-8 work, so
+this is not yet a session-wide default. Modern cmdtool handles UTF-8 independently
+and does not need `OPENLOOK_UTF8=1`.
+See [internationalization architecture and configuration](docs/architecture/internationalization.md)
+for persistence, inheritance, Linux setup, and remaining text-input limitations.
+
 The runtime package stores menus, `Olwm`, and `text_extras_menu` in
 `/etc/openlook` (overridable with `OPENLOOK_CONFIG_DIR`). Data under
 `OPENWINHOME` (normally `/usr/local`) includes:
@@ -360,6 +505,7 @@ The runtime package stores menus, `Olwm`, and `text_extras_menu` in
 - `share/locale/C/props`
 - `share/terminfo`
 - `share/fonts/openlook/bdf/{misc,75dpi,100dpi}`
+- `share/fonts/openlook/terminal` (bundled Nerd Font symbols and license)
 - `share/openlook/images`
 - `share/openlook/bitmaps`
 
@@ -389,9 +535,33 @@ the VS Code C/C++ extension. Use the Docker profile described above when
 those tools are provided by the container. Launch applications from its Programs menu.
 The Programs menu launches File Manager, MosaiX, Command Tool, Clock, Text Editor,
 and Properties. The Workspace menu also offers Refresh, Restart WM, Reread Menu
-File, Save Window Layout (`xtoolplaces`, writing to `~/.xtoolplaces`), Exit WM,
-and Exit, with separators between groups. `olwmslave` is a window-manager
+File, Save Window Layout (`xtoolplaces`, writing to `~/.xtoolplaces`), Restart,
+and Shutdown, with separators between groups. `olwmslave` is a window-manager
 helper and has no standalone menu entry.
+
+**Restart...** asks for confirmation and requests a computer reboot through
+systemd. It requires permission under the installed system's policy; failure
+leaves the desktop open. Docker F5 cannot reboot the host. **Restart WM** reloads
+only the window manager and preserves applications. **Shutdown...** confirms
+and ends the OpenLook session and its clients; it does not issue a Linux power-off
+command. A display manager or session wrapper determines what happens afterward.
+
+Saved layouts restore automatically when a new OpenLook desktop starts,
+including after a reboot or a new F5 session. Restart WM preserves the current
+applications and does not restore a second copy. The saved script reopens
+supported applications with their recorded geometry; it does not save unsaved
+documents or arbitrary application state. Remove or rename `~/.xtoolplaces`
+to start future sessions without restoring it.
+
+Docker F5 keeps its home directory in `build/docker/home`, so its saved layout
+is `build/docker/home/.xtoolplaces` and survives container removal. Native
+sessions use your usual home directory. Stopping or preparing F5 migrates an older
+container's `/tmp/.xtoolplaces` if that container still exists and no persistent
+layout has been saved yet. Already removed temporary homes cannot be recovered.
+
+Run `python3 tests/run-session-restore.py --build build/docker` inside the
+development image to verify saving, restoration and Restart WM without duplicates
+in isolated Xephyr sessions.
 
 Compiled window-manager font defaults match `config/Xdefaults`: medium
 Helvetica for menu items and bold Helvetica for titles. User X resources

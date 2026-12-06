@@ -5,6 +5,9 @@ cmake_minimum_required(VERSION 3.16)
 # Canonical per-module source lists from Imake SRCS declarations.
 include(${CMAKE_CURRENT_SOURCE_DIR}/sources.cmake)
 
+list(APPEND XVIEW_SOURCES win/win_utf8.c panel/p_utf8.c)
+set_source_files_properties(win/win_utf8.c panel/p_utf8.c PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror")
+
 add_library(xview SHARED ${XVIEW_SOURCES})
 add_library(xview_static STATIC ${XVIEW_SOURCES})
 

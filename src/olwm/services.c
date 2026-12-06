@@ -14,6 +14,8 @@
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #include <stdlib.h>		/* exit(), system() */
 
 #include <X11/Xos.h>
@@ -95,7 +97,7 @@ ExitCallback(dpy,button)
 	Display		*dpy;
 	int		button;
 {
-	/* If Exit button is selected, will return 0 */
+	/* If Shutdown button is selected, will return 0 */
 	if (button == 0)
 		Exit(dpy);
 }
@@ -116,9 +118,9 @@ ExitFunc(dpy, winInfo, menuInfo, idx)
 	Text		*msg;
 	NoticeBox	noticeBox;
 
-	buttons[0] = GetText("Exit");
+	buttons[0] = GetText("Shutdown");
 	buttons[1] = GetText("Cancel");
-	msg = GetText("Please confirm exit from window system");
+	msg = GetText("Do you really want to shut down OpenLook?");
 	screen = winInfo->core.client->screen;
 
 	/* set up noticeBox information */
@@ -135,6 +137,87 @@ ExitFunc(dpy, winInfo, menuInfo, idx)
 	FreeText(buttons[1]);
 	FreeText(msg);
 	return 0;
+}
+
+/* Only one modal notice can be active; retain its screen for the callback. */
+static int rebootScreen;
+
+static void
+rebootCallback(Display *dpy, int button)
+{
+    pid_t pid, result;
+    int status;
+    Text *buttons[1];
+    Text *message;
+    NoticeBox notice;
+
+    if (button != 0)
+        return;
+
+    /* Flush the notice's ungrabs before waiting for the request to be queued.
+     * SIGCHLD only marks children for reaping in the main event loop, so it
+     * cannot consume this child's status while we are in this callback.
+     */
+    XSync(dpy, False);
+    pid = fork();
+    if (pid == 0) {
+        close(ConnectionNumber(dpy));
+        execlp("systemctl", "systemctl", "--no-ask-password", "--no-block",
+               "reboot", (char *)NULL);
+        perror("olwm: systemctl reboot");
+        _exit(127);
+    }
+    if (pid < 0) {
+        perror("olwm: fork for reboot");
+    } else {
+        do {
+            result = waitpid(pid, &status, 0);
+        } while (result < 0 && errno == EINTR);
+        if (result == pid && WIFEXITED(status) && WEXITSTATUS(status) == 0)
+            return;
+        if (result < 0)
+            perror("olwm: wait for reboot request");
+    }
+
+    buttons[0] = GetText("OK");
+    message = GetText("Unable to restart the computer.\n"
+                      "The system must support systemctl and allow you to restart.\n"
+                      "A container session cannot restart the host computer.");
+    notice.numButtons = NOTICE_BUTTON_COUNT(buttons);
+    notice.defaultButton = 0;
+    notice.buttonText = buttons;
+    notice.msgText = message;
+    notice.boxX = notice.boxY = -1;
+    UseNoticeBoxSync(dpy, rebootScreen, &notice, NULL);
+    FreeText(buttons[0]);
+    FreeText(message);
+}
+
+/* REBOOT requests a computer reboot; RESTART still restarts only olwm. */
+int
+RebootFunc(Display *dpy, WinGeneric *winInfo, MenuInfo *menuInfo, int idx)
+{
+    Text *buttons[2];
+    Text *message;
+    NoticeBox notice;
+
+    (void)menuInfo;
+    (void)idx;
+    rebootScreen = winInfo->core.client->screen;
+    buttons[0] = GetText("Restart");
+    buttons[1] = GetText("Cancel");
+    message = GetText("Do you really want to restart the computer?\n"
+                      "Save your work before restarting.");
+    notice.numButtons = NOTICE_BUTTON_COUNT(buttons);
+    notice.defaultButton = 1;
+    notice.buttonText = buttons;
+    notice.msgText = message;
+    notice.boxX = notice.boxY = -1;
+    UseNoticeBoxSync(dpy, rebootScreen, &notice, rebootCallback);
+    FreeText(buttons[0]);
+    FreeText(buttons[1]);
+    FreeText(message);
+    return 0;
 }
 
 /*
