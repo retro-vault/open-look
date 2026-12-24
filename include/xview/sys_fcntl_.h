@@ -14,6 +14,6 @@
 #include <xview/pkg.h>
 #include <xview_private/ntfy.h>
 
-pkg_private int notify_fcntl(int fd, int cmd, int arg);
+pkg_private int notify_fcntl(int fd, int cmd, long arg);
 
 #endif

@@ -85,9 +85,13 @@ static struct sigcontext *ndet_signal_context;
 #else /* SVR4 */
 pkg_private_data struct sigaction ndet_sigvec =
 #ifndef __linux__
-	{SA_RESTART, {ndet_signal_catcher}, {0}, {0,0}};
+	{SA_RESTART | SA_SIGINFO, {ndet_signal_catcher}, {0}, {0,0}};
 #else
-	{.sa_sigaction=ndet_signal_catcher,{0},SA_RESTART,NULL}; /* handler,mask,flags,restorer */
+	/*
+	 * SA_SIGINFO is required for the kernel to pass siginfo and context.
+	 * x86-64 fills those registers anyway; other architectures do not.
+	 */
+	{.sa_sigaction = ndet_signal_catcher, .sa_flags = SA_RESTART | SA_SIGINFO};
 #endif
 	static int      ndet_signal_code;
 	static ucontext_t *ndet_signal_context;
@@ -784,7 +788,7 @@ pkg_private void ndet_signal_catcher(sig, info, ucontext)
     int result;
     
 #if defined(SVR4) || defined(__linux__)
-    void        (*old_handler)(int, siginfo_t*, void*) = ndet_prev_sigvec[sig].sa_sigaction;
+    struct sigaction *old_action = &ndet_prev_sigvec[sig];
 #else
     void        (*old_handler) () = ndet_prev_sigvec[sig].sv_handler;
 #endif /* SVR4 */
@@ -825,9 +829,18 @@ Done:
      * definition but is included as a means of reducing compatibility
      * problems.
      */
-    /*fgao if (old_handler != SIG_DFL && old_handler != SIG_IGN)*/
-    if(old_handler != NULL)
-	    old_handler(sig, info, ucontext);
+#if defined(SVR4) || defined(__linux__)
+    if (old_action->sa_flags & SA_SIGINFO) {
+	if (old_action->sa_sigaction != NULL)
+	    old_action->sa_sigaction(sig, info, ucontext);
+    } else if (old_action->sa_handler != SIG_DFL
+	       && old_action->sa_handler != SIG_IGN) {
+	old_action->sa_handler(sig);
+    }
+#else
+    if (old_handler != SIG_DFL && old_handler != SIG_IGN)
+	old_handler(sig, info, ucontext);
+#endif /* SVR4 */
 
     /* This write guarentees that the select will return so the signal can
      * be processed.

@@ -39,10 +39,10 @@ fcntl(int fd, int cmd, ...) {
     fd_set          bit;
     int             res;
     va_list         args;
-    int             arg;
+    long            arg;	/* a flag word, or a pointer (F_SETLK...) */
 
     va_start(args, cmd);
-    arg = va_arg(args, Attr_attribute);
+    arg = va_arg(args, long);
     va_end(args);
 #endif /* __linux__ */
 
