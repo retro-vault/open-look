@@ -75,12 +75,78 @@ property(VTermProp prop, VTermValue *value, void *user)
     if (prop == VTERM_PROP_REVERSE) m->reverse = value->boolean;
     if (prop == VTERM_PROP_MOUSE)
         m->mouse = value->number;
+#if TERMINAL_VTERM_0_2
+    if (prop == VTERM_PROP_TITLE) {
+        /* libvterm 0.2 and later deliver strings in unterminated fragments. */
+        size_t used = value->string.initial ? 0 : strlen(m->title);
+        snprintf(m->title + used, sizeof(m->title) - used, "%.*s",
+            (int)value->string.len, value->string.str ? value->string.str : "");
+    }
+#else
     if (prop == VTERM_PROP_TITLE && value->string)
         snprintf(m->title, sizeof(m->title), "%s", value->string);
+#endif
     m->dirty = 1;
     return 1;
 }
 
+#if TERMINAL_VTERM_0_2
+/*
+ * Since 0.2, libvterm rebuilds its buffers itself. It pushes rows off the top
+ * or pops history rows back above the screen, without move callbacks, and only
+ * then reports the new size. Apply the same shift to our per-cell attributes.
+ */
+static int
+resize(int rows, int cols, void *user)
+{
+    TerminalModel *m = user;
+    int alternate = m->alternate && m->primary_extras;
+    int pushed = m->push_row, popped = m->restored_count;
+    TerminalExtra *extras = calloc((size_t)rows * cols, sizeof(*extras));
+    TerminalExtra *primary = alternate ?
+        calloc((size_t)rows * cols, sizeof(*primary)) : extras;
+    if (!extras || !primary) {
+        free(extras);
+        if (alternate) free(primary);
+        return 0;
+    }
+    TerminalExtra *old = alternate ? m->primary_extras : m->extras;
+    int old_rows = alternate ? m->primary_rows : m->rows;
+    int old_cols = alternate ? m->primary_columns : m->columns;
+    for (int row = 0; row < popped && row < rows; row++) {
+        TerminalLine *line = &m->restored[popped - 1 - row];
+        memcpy(primary + row * cols, line->extras,
+            (size_t)(cols < line->columns ? cols : line->columns) *
+            sizeof(*primary));
+    }
+    for (int row = pushed; old && row < old_rows; row++) {
+        int to = row - pushed + popped;
+        if (to >= rows) break;
+        memcpy(primary + to * cols, old + row * old_cols,
+            (size_t)(cols < old_cols ? cols : old_cols) * sizeof(*primary));
+    }
+    if (alternate) {
+        /* Full-screen programs repaint after a resize; keep the top left. */
+        for (int row = 0; m->extras && row < rows && row < m->rows; row++)
+            memcpy(extras + row * cols, m->extras + row * m->columns,
+                (size_t)(cols < m->columns ? cols : m->columns) *
+                sizeof(*extras));
+        free(m->primary_extras);
+        m->primary_extras = primary;
+        m->primary_rows = rows;
+        m->primary_columns = cols;
+    }
+    for (TerminalImage *image = alternate ? m->primary_images : m->images;
+         image; image = image->next)
+        image->row += popped - pushed;
+    free(m->extras);
+    m->extras = extras;
+    m->rows = rows;
+    m->columns = cols;
+    m->dirty = 1;
+    return 1;
+}
+#else
 static int
 resize(int rows, int cols, void *user)
 {
@@ -99,6 +165,7 @@ resize(int rows, int cols, void *user)
     m->dirty = 1;
     return 1;
 }
+#endif
 
 static int
 move_rect(VTermRect dest, VTermRect source, void *user)
@@ -152,9 +219,15 @@ pushline(int cols, const VTermScreenCell *cells, void *user)
         return 0;
     }
     memcpy(copy, cells, (size_t)cols * sizeof(*copy));
-    if (m->push_row < m->rows && m->extras)
-        memcpy(extras, m->extras + m->push_row++ * m->columns,
-            (size_t)(cols < m->columns ? cols : m->columns) * sizeof(*extras));
+    /* A resize can push primary rows while the alternate screen is shown. */
+    int hidden = m->alternate && m->primary_extras;
+    const TerminalExtra *source = hidden ? m->primary_extras : m->extras;
+    int rows = hidden ? m->primary_rows : m->rows;
+    int columns = hidden ? m->primary_columns : m->columns;
+    if (m->push_row < rows && source)
+        memcpy(extras, source + m->push_row * columns,
+            (size_t)(cols < columns ? cols : columns) * sizeof(*extras));
+    m->push_row++;
     int index = (m->first + m->count) % TERM_HISTORY;
     if (m->count == TERM_HISTORY) {
         free(m->history[index].cells);
@@ -176,10 +249,18 @@ popline(int cols, VTermScreenCell *cells, void *user)
     TerminalModel *m = user;
     if (!m->count)
         return 0;
+#if TERMINAL_VTERM_0_2
+    TerminalLine *restored = realloc(m->restored,
+        (size_t)(m->restored_count + 1) * sizeof(*restored));
+    if (!restored)
+        return 0;
+    m->restored = restored;
+#else
     int rows, columns;
     vterm_get_size(m->vt, &rows, &columns);
     if ((rows != m->rows || columns != m->columns) && !resize(rows, columns, m))
         return 0;
+#endif
     int index = (m->first + --m->count) % TERM_HISTORY;
     TerminalLine *line = &m->history[index];
     for (int col = 0; col < cols; col++) {
@@ -189,9 +270,14 @@ popline(int cols, VTermScreenCell *cells, void *user)
             blank(m, &cells[col]);
     }
     free(line->cells);
+#if TERMINAL_VTERM_0_2
+    restored[m->restored_count++] = (TerminalLine){line->columns, NULL,
+                                                   line->extras};
+#else
     free(m->popped_extras);
     m->popped_extras = line->extras;
     m->popped_columns = line->columns;
+#endif
     *line = (TerminalLine){0};
     if (m->offset > m->count)
         m->offset = m->count;
@@ -277,6 +363,11 @@ terminal_model_resize(TerminalModel *m, int rows, int columns)
     m->push_row = 0;
     vterm_set_size(m->vt, rows, columns);
     vterm_screen_flush_damage(m->screen);
+    while (m->restored_count)
+        free(m->restored[--m->restored_count].extras);
+    free(m->restored);
+    m->restored = NULL;
+    m->push_row = 0;
     m->anchor_valid = 0;
 }
 

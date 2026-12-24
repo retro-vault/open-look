@@ -3,6 +3,9 @@
 #define OPENLOOK_TERMINAL_MODEL_H
 #include <vterm.h>
 
+/* libvterm 0.2 changed string properties and rebuilds its buffers on resize. */
+#define TERMINAL_VTERM_0_2 (VTERM_VERSION_MAJOR > 0 || VTERM_VERSION_MINOR >= 2)
+
 enum { TERM_HISTORY = 10000 };
 typedef struct {
     unsigned char dim, overline, underline, underline_color;
@@ -31,6 +34,8 @@ typedef struct {
     char title[256];
     TerminalExtra *extras, *primary_extras, *popped_extras, pen, saved_pen;
     int popped_columns;
+    TerminalLine *restored; /* history rows popped during the current resize */
+    int restored_count;
     int primary_rows, primary_columns, restore_damage;
     char *links[1024];
     unsigned int link_count;
