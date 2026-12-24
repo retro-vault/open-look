@@ -73,7 +73,7 @@ otherwise /bin/sh. A program may follow
 the options directly or after -e. -I sends an initial command; -L starts a
 login shell. Standard XView geometry and -fg/-bg options remain available.
 The X resource cmdtool.terminalFont accepts a Pango font description, default
-"Fira Code 11". Install Fira Code, Noto CJK and Noto Color Emoji for the
+"Fira Code 11", or the system monospace font without it. Install Fira Code, Noto CJK and Noto Color Emoji for the
 supported visual features; the Nerd Font symbols font is packaged with OpenLook.
 Glyph coverage depends on installed fonts. Emoji handling is general, but
 complete Unicode grapheme segmentation is not implemented: keycaps, subdivision
