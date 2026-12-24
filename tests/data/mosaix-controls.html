@@ -6,10 +6,13 @@
   body { margin: 0; width: 3000px; height: 6000px;
     background: repeating-linear-gradient(0deg, #eee 0px, #eee 199px,
       #9bc 200px, #9bc 399px); }
+  /* Fixed sizes: the tests click by position, whatever fonts are installed. */
+  .dialogs { position: fixed; left: 30px; top: 150px; display: flex; gap: 6px; }
+  .dialogs button { width: 50px; height: 21px; padding: 0; font: 11px sans-serif; }
   h1 { position: fixed; top: 50px; left: 30px; padding: 20px; background: white; }
 </style>
 <h1 id="position">MosaiX controls test</h1>
-<div style="position:fixed;left:30px;top:150px">
+<div class="dialogs">
   <button onclick="alert('Centered website alert')">Alert</button>
   <button onclick="confirm('Centered website confirmation')">Confirm</button>
   <button onclick="prompt('Centered website prompt', 'Example')">Prompt</button>

@@ -26,6 +26,7 @@ export XDG_STATE_HOME="$test_dir/state"
 cleanup() {
     result=$?
     trap - EXIT
+    if ((result)); then import -window root "$log_dir/failure.png" 2>/dev/null || true; fi
     if ((result)); then tail -n 40 "$log_dir"/*.log; fi
     for pid in ${browser_pid:-} ${watchdog:-} ${wm_pid:-} ${xephyr_pid:-} ${xvfb_pid:-}; do
         kill "$pid" 2>/dev/null || true
