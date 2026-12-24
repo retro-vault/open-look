@@ -206,6 +206,9 @@ typedef struct {
     Seln_rank            rank;
     Seln_result	         status;
     unsigned             buf_size;
+#ifdef __LP64__
+    unsigned             reserved;	/* data holds 8-byte attributes */
+#endif
     char                 data[SELN_BUFSIZE];
 }	Seln_request;
 

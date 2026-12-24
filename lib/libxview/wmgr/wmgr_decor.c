@@ -117,11 +117,12 @@ wmgr_set_rescale_state(frame_public, state)
 
     Xv_Drawable_info *info;
     Xv_opaque       server_public;
+    long            value = state;
 
     DRAWABLE_INFO_MACRO(frame_public, info);
     server_public = xv_server(info);
     XChangeProperty(xv_display(info), xv_xid(info),
 		    xv_get(server_public, SERVER_WM_RESCALE_STATE),
 		    XA_INTEGER, 32,
-		    PropModeReplace, (unsigned char *)&state, 1);
+		    PropModeReplace, (unsigned char *)&value, 1);
 }

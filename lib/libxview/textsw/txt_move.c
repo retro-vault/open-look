@@ -743,7 +743,9 @@ DndConvertProc(dnd, type, data, length, format)
         return(True);
     } else if (*type == (Atom)xv_get(server, SERVER_ATOM,
 						   "_SUN_SELN_IS_READONLY")) {
-	int results = TXTSW_IS_READ_ONLY(folio);
+	static long results;
+
+	results = TXTSW_IS_READ_ONLY(folio);
 	*format = 32;
 	*length = 1;
 	*data = (Xv_opaque)&results;

@@ -106,7 +106,7 @@ Bool		do_butt;
 	Panel_item	panel_default_item;
 	Rect		*rect;
 	int		button_x, button_y;
-	int		data[6];
+	long		data[6];	/* format 32 data */
 	
 	panel_default_item = (Panel_item)xv_get(notice->panel, PANEL_DEFAULT_ITEM);
 

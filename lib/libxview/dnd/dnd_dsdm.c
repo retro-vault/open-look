@@ -112,14 +112,17 @@ ReplyProc(sel, target, type, buffer, length, format)
 	    dnd->incr_mode = True;
 	    dnd->incr_size = 0;
 	} else if (length && dnd->incr_mode) {
+	    /* Xlib delivers format 32 data as an array of longs. */
+	    unsigned long size = length * sizeof(long);
+
 	    if (!dnd->incr_size)
-		dnd->siteRects = (DndSiteRects *)xv_malloc(4 * length);
+		dnd->siteRects = (DndSiteRects *)xv_malloc(size);
 	    else 
 		dnd->siteRects = (DndSiteRects *)xv_realloc(dnd->siteRects,
-						 dnd->incr_size + (4 * length));
-	    XV_BCOPY((char *)buffer, (char *)(dnd->siteRects + dnd->incr_size),
-		     (4 * length));
-	    dnd->incr_size += (4 * length);
+						 dnd->incr_size + size);
+	    XV_BCOPY((char *)buffer, (char *)dnd->siteRects + dnd->incr_size,
+		     size);
+	    dnd->incr_size += size;
 	} else if (dnd->incr_mode) {
 	    dnd->incr_size = 0;
 	    dnd->incr_mode = False;

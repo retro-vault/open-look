@@ -35,11 +35,11 @@ typedef struct {			/* old _OL_WIN_ATTR format */
 } WM_Win_Type_Old;
 
 typedef struct {			/* new _OL_WIN_ATTR format */
-	int	flags;
+	long	flags;
     	Atom	win_type;
     	Atom	menu_type;
-    	int	pin_initial_state;	
-	int	cancel;
+    	long	pin_initial_state;	
+	long	cancel;
 } WM_Win_Type;
 
 /*

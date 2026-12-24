@@ -830,7 +830,6 @@ char                   **replyBuff;
 unsigned long          *length;
 int                    *format;
 {
-    *replyBuff = ( char *) xv_malloc( sizeof( Time ) );
     *replyBuff = (char *) &owner->time;
     *replyType = owner->atomList->integer;
     *length = 1;
@@ -942,7 +941,7 @@ Sel_owner_info  *seln;
     XChangeProperty( seln->dpy, req->requestor, req->property, req->type,
 		    req->format, PropModeReplace, 
 		    (unsigned char *) &req->data[req->offset],
-		    ( size / (req->format>>3) ));
+		    (int)( size / UNIT_SIZE( req->format ) ));
 
 #ifdef SEL_DEBUG1
     printf("SendIncr : win=%d  prop=%s  type=%d  length=%d  format=%d\n", 

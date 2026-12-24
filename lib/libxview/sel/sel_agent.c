@@ -165,24 +165,18 @@ selection_agent_process_functions(server, buffer)
 	(Display *) xv_get(server, (Attr_attribute)XV_DISPLAY);
     Atom            selection = seln_rank_to_selection(buffer->addressee_rank,
 						  agent);
-    unsigned char   data[sizeof(Seln_function) + sizeof(Seln_rank)];
+    long            data[2];	/* format 32: function key and rank */
     Time            time = (Time) server_get_timestamp(server);
     Atom            property = get_property_atom(dpy, agent);
     Atom	    func_atom = get_atom(dpy, win, 
 					 DO_FUNCTION(&agent->targets));
-    int             len = (sizeof(Seln_function) + sizeof(Seln_rank) + 3) /
-    sizeof(int);
 
     /* Send function key and rank info to the owner of the selection */
-    XV_BCOPY((char *) &buffer->function, 
-	  (char *) data, 
-	  sizeof(Seln_function));
-    XV_BCOPY((char *) &buffer->addressee_rank, 
-	  (char *) (data + sizeof(Seln_function)),
-	  sizeof(Seln_rank));
+    data[0] = (long) buffer->function;
+    data[1] = (long) buffer->addressee_rank;
 
     XChangeProperty(dpy, win, property, func_atom, 32, PropModeReplace,
-		    data, len);
+		    (unsigned char *) data, 2);
 
     /* No need to block, as nothing is expected back */
     (void) ask_selection_owner(dpy, agent, selection, func_atom, property,
@@ -576,9 +570,22 @@ get_seln_int_request(server, selection, context, target)
 	if (return_type == None) {
 	    result = SELN_FAILED;
 	} else {
-	    XV_BCOPY((char *) buffer, (char *) &value, sizeof(int));
+	    /*
+	     * An empty property is a valid reply without a value: the owner
+	     * performed the request. Xlib returns format 32 items as longs.
+	     */
+	    if (nitems_return == 0)
+		value = (int) SELN_SUCCESS;
+	    else if (format == 32)
+		value = (int) *(long *) buffer;
+	    else if (format == 16)
+		value = (int) *(short *) buffer;
+	    else
+		value = (int) *buffer;
 	    *context->response_pointer++ = (caddr_t)(intptr_t)value;
 	}
+	if (buffer)
+	    XFree((char *) buffer);
     }
     return result;
 }
@@ -1193,12 +1200,14 @@ selection_agent_do_function(server, req_event)
 	    complain("Error while trying XGetWindowProperty");
 	    return;
 	} else {
-	    XV_BCOPY((char *) data, 
-		  (char *) &buffer.function,
-		  sizeof(Seln_function));
-	    XV_BCOPY((char *) (data + sizeof(Seln_function)),
-		  (char *) &buffer.addressee_rank,
-		  sizeof(Seln_rank));
+	    if (format != 32 || nitems_return < 2) {
+		complain("Malformed selection function request");
+		XFree((char *) data);
+		return;
+	    }
+	    buffer.function = (Seln_function) ((long *) data)[0];
+	    buffer.addressee_rank = (Seln_rank) ((long *) data)[1];
+	    XFree((char *) data);
 	}
     }
     recipient_holder = selection_inquire(server, buffer.addressee_rank);

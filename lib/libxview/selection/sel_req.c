@@ -631,8 +631,9 @@ Atom           retType;
      * number of bytes of
      */
     if ( retType != reply->seln->atomList->incr )   {	
-	size = BYTE_SIZE( reply->length, reply->format );
-	SelSaveData( (char*)&size, reply, sizeof( int ) );
+	long  total = BYTE_SIZE( reply->length, reply->format );
+
+	SelSaveData( (char*)&total, reply, sizeof( total ) );
     }
 
     /*
@@ -679,7 +680,8 @@ Atom           retType;
 
 	/* We have the first batch of data */
 	(*selReq->reply_proc)( SEL_REQUESTOR_PUBLIC(selReq), target, 
-			       replyType, reply->data, size, 
+			       replyType, reply->data,
+			       size / UNIT_SIZE( reply->format ),
 			       reply->format );
 
 	offset += size;

@@ -449,6 +449,7 @@ frame_display_busy(frame, status)
     Frame           frame_public = FRAME_PUBLIC(frame);
     Xv_Drawable_info *info;
     Xv_object       screen, server;
+    long            value = status;
 
 
     DRAWABLE_INFO_MACRO(frame_public, info);
@@ -457,7 +458,7 @@ frame_display_busy(frame, status)
 
     XChangeProperty(xv_display(info), xv_xid(info),
 		    xv_get(server, SERVER_WM_WIN_BUSY), XA_INTEGER,
-		    32, PropModeReplace, (unsigned char *)&status,
+		    32, PropModeReplace, (unsigned char *)&value,
 		    1);
     XFlush(xv_display(info));
 }
