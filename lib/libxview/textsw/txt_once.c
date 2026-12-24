@@ -66,7 +66,7 @@
 
 static int textsw_view_chain_notify(register Textsw_folio folio, Attr_avlist attributes);
 static int textsw_read_defaults(register Textsw_folio textsw, register Attr_avlist defaults);
-#if defined(__alpha) || defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__)
+#if defined(__alpha) || defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__) || defined(__LP64__)
 static int textsw_layout(Textsw textsw, Xv_Window child, Window_layout_op op, unsigned long d1, unsigned long d2, unsigned long d3, unsigned long d4, unsigned long d5);
 #else
 static int textsw_layout(Textsw textsw, Xv_Window child, Window_layout_op op, int d1, int d2, int d3, int d4, int d5);
@@ -444,7 +444,7 @@ textsw_layout(textsw, child, op, d1, d2, d3, d4, d5)
     Xv_Window       child;
     Window_layout_op op;
 /* Alpha compatibility, mbuck@debian.org */
-#if defined(__alpha) || defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__)
+#if defined(__alpha) || defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__) || defined(__LP64__)
     unsigned long   d1, d2, d3, d4, d5;
 #else
     int             d1, d2, d3, d4, d5;

@@ -188,7 +188,7 @@ typedef struct textsw_view_object {
 	struct textsw_view_object	 *next;
 	Textsw_view			  public_self;
 /* Alpha compatibility, mbuck@debian.org */
-#if defined(__alpha) || defined(__x86_64__)
+#if defined(__alpha) || defined(__x86_64__) || defined(__LP64__)
 	Xv_window			  window_fd;
 #else
 	int				  window_fd;

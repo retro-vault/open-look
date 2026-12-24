@@ -40,9 +40,8 @@ foreach(target xview xview_static)
     target_compile_definitions(${target}
         PRIVATE
             linux
-            __amd64__
             NO_CAST_VATOAV
-            _XV_API_BROKEN_64BIT
+            $<$<EQUAL:${CMAKE_SIZEOF_VOID_P},8>:_XV_API_BROKEN_64BIT>
             _POSIX_C_SOURCE=199309L
             _POSIX_SOURCE
             _XOPEN_SOURCE

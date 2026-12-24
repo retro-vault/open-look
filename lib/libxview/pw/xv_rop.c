@@ -297,7 +297,7 @@ xv_rop_mpr_internal(display, d, gc, x, y, width, height, src, xr, yr,
 	    ximage->bitmap_bit_order = MSBFirst;
 #else
 /* FIXME: I really don't know what's going on here. -ukh */
-#if defined(ultrix) || defined(__alpha) || defined(__x86_64__) || defined(__ia64__)
+#if defined(ultrix) || defined(__alpha) || defined(__x86_64__) || defined(__ia64__) || defined(__LP64__)
         ximage->byte_order = LSBFirst;
         ximage->bitmap_bit_order = MSBFirst;
 #else
