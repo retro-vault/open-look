@@ -1001,8 +1001,8 @@ int format ;                     /* Data type of returned data. */
 
           if (!catch->target_list)
             {
-              catch->target_list = (Atom *) LINT_CAST(malloc(len*4)) ;
-              MEMCPY((char *) catch->target_list, (char *) replyBuf, len * 4) ;
+              catch->target_list = (Atom *) LINT_CAST(malloc(len * sizeof(Atom))) ;
+              MEMCPY((char *) catch->target_list, (char *) replyBuf, len * sizeof(Atom)) ;
               if (!catch->processing_stream)
                 catch->state_mask |= TARGET_RESPONSE ;
             }
@@ -1010,9 +1010,9 @@ int format ;                     /* Data type of returned data. */
             {
               catch->target_list = (Atom *)
                 LINT_CAST(realloc(catch->target_list,
-                                  catch->num_targets*4 + len * 4)) ;
-              MEMCPY((char *) &catch->target_list[catch->num_targets - 1],
-                     (char *) replyBuf, len*4) ;
+                                  (catch->num_targets + len) * sizeof(Atom))) ;
+              MEMCPY((char *) &catch->target_list[catch->num_targets],
+                     (char *) replyBuf, len * sizeof(Atom)) ;
             }
 
           if (Fm->debug)
@@ -1040,9 +1040,9 @@ int format ;                     /* Data type of returned data. */
 
           if (!catch->transport_list)
             {
-              catch->transport_list = (Atom *) LINT_CAST(malloc(len*4)) ;
+              catch->transport_list = (Atom *) LINT_CAST(malloc(len * sizeof(Atom))) ;
               MEMCPY((char *) catch->transport_list,
-                     (char *) replyBuf, len * 4) ;
+                     (char *) replyBuf, len * sizeof(Atom)) ;
               if (!catch->processing_stream)
                 catch->state_mask |= TRANSPORT_RESPONSE ;
             }
@@ -1050,9 +1050,9 @@ int format ;                     /* Data type of returned data. */
             {
               catch->transport_list = (Atom *)
                 LINT_CAST(realloc(catch->transport_list,
-                                  catch->num_transports*4 + len*4)) ;
-              MEMCPY((char *) &catch->transport_list[catch->num_transports - 1],
-                     (char *) replyBuf, len * 4) ;
+                                  (catch->num_transports + len) * sizeof(Atom))) ;
+              MEMCPY((char *) &catch->transport_list[catch->num_transports],
+                     (char *) replyBuf, len * sizeof(Atom)) ;
             }
           if (Fm->debug)
             {
@@ -1180,12 +1180,12 @@ int format ;                     /* Data type of returned data. */
     }
   else if (target == X->A->execute && len >= 1)
     {
-      if (format == 32) catch->executable = *(int *) replyBuf ;
+      if (format == 32) catch->executable = *(long *) replyBuf ;
       if (Fm->debug) dout(" : %d\n", catch->executable) ;
     }
   else if (target == X->A->location )
     {
-      int *fake = (int *) replyBuf ;
+      long *fake = (long *) replyBuf ;
 
       if (format == 32)
       {
@@ -1198,7 +1198,7 @@ int format ;                     /* Data type of returned data. */
     }
   else if (target == X->A->cursor_loc )
     {
-      int *fake = (int *) replyBuf ;
+      long *fake = (long *) replyBuf ;
 
       if (format == 32)
       {
@@ -2115,8 +2115,8 @@ int *format ;
 
 /* XXX: bug fix in SVR4. */
 
-  static int length_buf ;
-  static int location_buf[2] ;
+  static long length_buf ;        /* Format 32 data is an array of longs. */
+  static long location_buf[2] ;
   static Atom target_list[20] ;
   static Atom types_list[2] ;
   Pitch p = (Pitch) xv_get(seln, XV_KEY_DATA, Fm->Pitch_key) ;
@@ -2340,7 +2340,7 @@ int *format ;
     {
       location_buf[0] = p->files[p->item].x_loc ;
       location_buf[1] = p->files[p->item].y_loc ;
-      if (Fm->debug) dout(" : %d %d\n", location_buf[0], location_buf[1]) ;
+      if (Fm->debug) dout(" : %ld %ld\n", location_buf[0], location_buf[1]) ;
       *format = 32 ;
       *length = 2 ;
       *type = XA_INTEGER ;
@@ -2351,7 +2351,7 @@ int *format ;
     {
       location_buf[0] = p->x_loc ;
       location_buf[1] = p->y_loc ;
-      if (Fm->debug) dout(" : %d %d\n", location_buf[0], location_buf[1]) ;
+      if (Fm->debug) dout(" : %ld %ld\n", location_buf[0], location_buf[1]) ;
       *format = 32 ;
       *length = 2 ;
       *type = XA_INTEGER ;
@@ -2360,7 +2360,7 @@ int *format ;
     }
   else if (*type == X->A->execute)
     {
-      static int executable ;
+      static long executable ;
 
       executable = p->files[p->item].type == FT_APP ? 1 : 0 ;
 

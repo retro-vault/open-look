@@ -338,7 +338,11 @@ Update_icon_text:
 		    sizeof(icon_text) - 2 : strlen((char *)attrs[1]);
 		    /* need 1 char for edit/not, 1 for null */
 		(void)strncpy(ptr, (char *)attrs[1], len); ptr[len] = '\0';
-		(void)strcpy(ptr, base_name(ptr));	/* strip path */
+		{
+		    /* strip path; the strings overlap */
+		    char *leaf = base_name(ptr);
+		    (void)memmove(ptr, leaf, strlen(leaf) + 1);
+		}
 		ATTR_CONSUME(*attrs);
 		break;
 	      default:
