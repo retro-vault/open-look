@@ -45,8 +45,6 @@ static char sccsid[]="@(#)file.c	1.183 04/16/97 Copyright 1987-1992 Sun Microsys
 #include <sys/resource.h>
 #include <sys/utsname.h>
 #include <rpc/rpc.h>
-#include <rpcsvc/ypclnt.h>
-#include <rpcsvc/yp_prot.h>
 
 #include "support/ce_err.h"
 

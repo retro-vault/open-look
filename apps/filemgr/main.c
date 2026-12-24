@@ -54,7 +54,6 @@ static char sccsid[]="@(#)main.c	1.214 07/02/97 Copyright (c) 1987-1992 Sun Micr
 #include <dirent.h>
 #include <netdb.h>
 /* Linux portability definitions are in linux_port.h. */
-#include <rpcsvc/rquota.h>
 #else
 #include <mntent.h>
 #include <sys/vfs.h>
