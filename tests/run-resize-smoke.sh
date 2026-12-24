@@ -30,11 +30,11 @@ wait_display() {
     return 1
 }
 gcc -std=c99 -D_DEFAULT_SOURCE -Wall -Wextra -Werror -Wno-unused-parameter -I"$OPENWINHOME/include" tests/resize-test.c -L"$OPENWINHOME/lib" -lxview -lolgx -lX11 -ldl -o "$test_dir/test"
-Xvfb :99 -screen 0 1920x1080x24 >"$test_dir/host.log" 2>&1 &
+Xvfb :99 -noreset -screen 0 1920x1080x24 >"$test_dir/host.log" 2>&1 &
 host_pid=$!
 wait_display :99
 fonts="$OPENWINHOME/share/fonts/openlook/bdf"
-DISPLAY=:99 Xephyr :98 -resizeable -screen 1280x800 -ac -nolisten tcp \
+DISPLAY=:99 Xephyr :98 -resizeable -noreset -screen 1280x800 -ac -nolisten tcp \
     -fp "$fonts/misc,$fonts/75dpi,$fonts/100dpi,built-ins" >"$test_dir/xephyr.log" 2>&1 &
 xephyr_pid=$!
 wait_display :98

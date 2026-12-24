@@ -25,7 +25,7 @@ mkdir "$test_dir/files"
 gcc -std=c99 -D_DEFAULT_SOURCE -Wall -Wextra -Werror tests/filemgr-window-test.c -lX11 -o "$test_dir/window-test"
 printf 'sample contents\n' >"$test_dir/files/sample.txt"
 fonts="$OPENWINHOME/share/fonts/openlook/bdf"
-Xvfb :99 -screen 0 1280x800x24 >/tmp/filemgr-test-xvfb.log 2>&1 &
+Xvfb :99 -noreset -screen 0 1280x800x24 >/tmp/filemgr-test-xvfb.log 2>&1 &
 xvfb_pid=$!
 cleanup() {
     kill ${wm_pid:-} ${xephyr_pid:-} "$xvfb_pid" 2>/dev/null || true
@@ -34,7 +34,7 @@ cleanup() {
 }
 trap cleanup EXIT
 for ((i=0;i<100;i++)); do DISPLAY=:99 xdpyinfo >/dev/null 2>&1 && break; sleep 0.1; done
-DISPLAY=:99 Xephyr :98 -screen 1280x800 -ac -nolisten tcp -fp "$fonts/misc,$fonts/75dpi,$fonts/100dpi,built-ins" >/tmp/filemgr-test-xephyr.log 2>&1 &
+DISPLAY=:99 Xephyr :98 -noreset -screen 1280x800 -ac -nolisten tcp -fp "$fonts/misc,$fonts/75dpi,$fonts/100dpi,built-ins" >/tmp/filemgr-test-xephyr.log 2>&1 &
 xephyr_pid=$!
 export DISPLAY=:98
 for ((i=0;i<100;i++)); do xdpyinfo >/dev/null 2>&1 && break; sleep 0.1; done

@@ -13,8 +13,12 @@ def check(root):
     assert {path.name for path in prefix.iterdir()} == {"bin", "lib", "share"}
     programs = (
         "olwm filemgr clock cmdtool shelltool textedit props xtoolplaces "
-        "olwmslave disktool vwm xcalc mosaix openlook-session openlook-regional"
+        "olwmslave disktool vwm xcalc openlook-session openlook-regional"
     ).split()
+    # MosaiX is optional (OPENLOOK_BUILD_MOSAIX=OFF); check it when installed.
+    mosaix = (prefix / "bin/mosaix").exists()
+    if mosaix:
+        programs.append("mosaix")
     for program in programs:
         path = prefix / "bin" / program
         assert path.is_file() and os.access(path, os.X_OK), path
@@ -23,9 +27,7 @@ def check(root):
                    "Olwm", "text_extras_menu"):
         assert (root / "etc/openlook" / config).is_file(), config
     for resource in (
-        "lib/libxview.so", "lib/libolgx.so", "lib/mosaix/cef/libcef.so",
-        "lib/mosaix/cef/icudtl.dat", "lib/mosaix/cef/resources.pak",
-        "lib/mosaix/cef/v8_context_snapshot.bin", "lib/mosaix/cef/LICENSE.txt",
+        "lib/libxview.so", "lib/libolgx.so",
         "share/openlook/help/filemgr.info", "share/openlook/environment.sh",
         "share/openlook/icons/bw-theme/calculator.xpm", "share/xsessions/openlook.desktop",
         "share/man/man1/olwm.1", "share/man/man1/xcalc.1",
@@ -38,7 +40,12 @@ def check(root):
         directory = prefix / "share/fonts/openlook/bdf" / leaf
         assert (directory / "fonts.dir").is_file(), directory
         assert (directory / "fonts.alias").is_file(), directory
-    assert list((prefix / "lib/mosaix/cef/locales").glob("*.pak"))
+    if mosaix:
+        cef = prefix / "lib/mosaix/cef"
+        for resource in ("libcef.so", "icudtl.dat", "resources.pak",
+                         "v8_context_snapshot.bin", "LICENSE.txt"):
+            assert (cef / resource).is_file(), resource
+        assert list((cef / "locales").glob("*.pak"))
 
     for path in root.rglob("*"):
         if path.is_symlink():

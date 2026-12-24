@@ -158,8 +158,9 @@ def main():
             key('ctrl+shift+c')
             copied = run(['xclip','-selection','clipboard','-o'],env)
             assert copied == 'copy-value', repr(copied)
-            command("printf '\\033[2J\\033[H\\033]8;;https://example.org\\033\\\\linked\\033]8;;\\033\\\\\\n'")
-            time.sleep(0.2)
+            command("printf '\\033[2J\\033[H\\033]8;;https://example.org\\033\\\\linked\\033]8;;\\033\\\\\\n'; touch link-ready")
+            wait_for(lambda: (home/'link-ready').exists())
+            time.sleep(0.5)
             run(['xdotool','keydown','Control_L','mousemove','--window',window,
                  '20','10','click','1','keyup','Control_L'],env)
             wait_for(lambda: (home/'link-opened').exists())

@@ -41,14 +41,14 @@ cp tests/data/mosaix-controls.html "$test_dir/page.html"
 mkdir -p "$XDG_CONFIG_HOME/openlook/mosaix"
 printf 'homepage=file://%s/page.html\n' "$test_dir" \
     >"$XDG_CONFIG_HOME/openlook/mosaix/preferences"
-Xvfb :99 -screen 0 1280x800x24 >"$log_dir/xvfb.log" 2>&1 &
+Xvfb :99 -noreset -screen 0 1280x800x24 >"$log_dir/xvfb.log" 2>&1 &
 xvfb_pid=$!
 for ((i=0;i<100;i++)); do
     xdpyinfo -display :99 >/dev/null 2>&1 && break
     sleep 0.1
 done
 fonts="$OPENWINHOME/share/fonts/openlook/bdf"
-DISPLAY=:99 Xephyr :98 -screen 1280x800 -ac -nolisten tcp \
+DISPLAY=:99 Xephyr :98 -noreset -screen 1280x800 -ac -nolisten tcp \
     -fp "$fonts/misc,$fonts/75dpi,$fonts/100dpi,built-ins" \
     >"$log_dir/xephyr.log" 2>&1 &
 xephyr_pid=$!
