@@ -2203,10 +2203,12 @@ destroy_gen_items(menu)
 
     nitems = menu->nitems;
     /* Give client a chance to clean up any generated items */
-    for (mip = menu->item_list; mi = *mip, nitems--; mip++)
+    for (mip = menu->item_list; nitems-- > 0; mip++) {
+	mi = *mip;
 	if (mi->gen_proc)
 	    *mip = MENU_ITEM_PRIVATE(
 		  (mi->gen_proc) (MENU_ITEM_PUBLIC(mi), MENU_DISPLAY_DONE));
+    }
 }
 
 

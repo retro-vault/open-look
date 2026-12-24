@@ -183,6 +183,13 @@ generic_set_avlist(object, avlist)
     Generic_info	*generic = GEN_PRIVATE(object);
     register Xv_opaque error_code = XV_NULL;
 
+    /*
+     * At process death shared objects (fonts, cursors, menus) may be destroyed
+     * before the windows that still release their reference counts.
+     */
+    if (!generic)
+	return error_code;
+
     for (; *avlist; avlist = attr_next(avlist)) {
       /* The following check is done for performance reasons.  The check
        * short-circuits attribute xv_set's for attributes not owned by
@@ -368,6 +375,10 @@ generic_get(object, status, attr, args)
     register Generic_node *node;
     Generic_node   *prev;
     Generic_info	*generic = GEN_PRIVATE(object);
+
+    /* Already destroyed; see generic_set_avlist(). */
+    if (!generic)
+	return result;
 
     /* Don't set *status to XV_ERROR unless attribute is unrecognized! */
     switch ((int)attr) {

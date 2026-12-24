@@ -133,7 +133,7 @@ ev_update_lt_after_edit(table, before_edit, delta)
 	    ft_add_delta(*table, 0, delta);
 	} else {
 	    lt_index = ft_bounding_index(table, before_edit - 1);
-	    if (lt_index < table->last_plus_one)
+	    if (lt_index + 1 < table->last_plus_one)
 		ft_add_delta(*table, lt_index + 1, delta);
 	}
     }
