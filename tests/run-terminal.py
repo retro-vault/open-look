@@ -74,7 +74,8 @@ def main():
             assert (home/'environment').read_text() == 'xterm-256color/truecolor'
             command("printf x >> history-test")
             key('Up','Return')
-            wait_for(lambda: (home/'history-test').read_text() == 'xx')
+            wait_for(lambda: (home/'history-test').exists() and
+                     (home/'history-test').read_text() == 'xx')
             (home/'completion-file').write_text('')
             type_text("printf '%s' comple")
             key('Tab')
@@ -151,13 +152,13 @@ def main():
             assert (home/'editor-file').read_text() == 'Editor works\n'
 
             # Selection, copy and hyperlink activation use actual pointer input.
-            command("printf '\\033[2J\\033[Hcopy-value\\n'")
-            time.sleep(0.2)
+            command("printf '\\033[2J\\033[Hcopy-value\\n'; touch copy-ready")
+            wait_for(lambda: (home/'copy-ready').exists())
+            time.sleep(0.5)
             run(['xdotool','mousemove','--window',window,'2','10','mousedown','1',
                  'mousemove','--window',window,'88','10','mouseup','1'],env)
             key('ctrl+shift+c')
-            copied = run(['xclip','-selection','clipboard','-o'],env)
-            assert copied == 'copy-value', repr(copied)
+            wait_for(lambda: run(['xclip','-selection','clipboard','-o'],env) == 'copy-value')
             command("printf '\\033[2J\\033[H\\033]8;;https://example.org\\033\\\\linked\\033]8;;\\033\\\\\\n'; touch link-ready")
             wait_for(lambda: (home/'link-ready').exists())
             time.sleep(0.5)
@@ -171,7 +172,7 @@ def main():
             run(['xdotool','windowsize',window,'700','500'],env)
             time.sleep(0.3)
             command('stty size > size')
-            wait_for(lambda: (home/'size').exists())
+            wait_for(lambda: (home/'size').exists() and (home/'size').read_text())
             rows,cols = map(int,(home/'size').read_text().split())
             assert 1 < rows < 45 and 1 < cols < 110, (rows,cols)
             run(['xdotool','windowsize',window,dimensions['WIDTH'],dimensions['HEIGHT']],env)
