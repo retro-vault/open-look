@@ -1884,6 +1884,22 @@ InitGlobals(dpy, cmdDB)
     if (GRV.GlyphFontInfo == NULL)
 	ErrorGeneral(GetString("can't open glyph font"));
 	/*NOTREACHED*/
+
+#ifndef OW_I18N_L4
+    /* Text fonts are replaceable; the GCs and layout need some valid font. */
+    {
+	XFontStruct **fonts[] = { &GRV.TitleFontInfo, &GRV.TextFontInfo,
+				  &GRV.ButtonFontInfo, &GRV.IconFontInfo };
+	int i;
+
+	for (i = 0; i < (int)(sizeof(fonts) / sizeof(fonts[0])); i++) {
+	    if (*fonts[i] == NULL)
+		*fonts[i] = XLoadQueryFont(dpy, "fixed");
+	    if (*fonts[i] == NULL)
+		ErrorGeneral(GetString("can't open a text font"));
+	}
+    }
+#endif
 }
 
 

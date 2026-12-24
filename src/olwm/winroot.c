@@ -533,7 +533,7 @@ writeProtocols(dpy,rootwin)
 	Display		*dpy;
 	Window		rootwin;
 {
-	unsigned int	data[10];
+	Atom		data[10];
 	int		nitems = 0;
 	
 	/* conditionally support the _SUN_WINDOW_STATE protocol */
