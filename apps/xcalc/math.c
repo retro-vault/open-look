@@ -82,16 +82,14 @@ static void   RollNum(int dir);
 static void   ClearStacks(void);
 static int    priority(int op);
 
-#ifndef HAVE_STRLCPY
 /* Close enough for the short strings copied in xcalc */
 static inline size_t
-strlcpy(char *dst, const char *src, size_t size)
+copy_string(char *dst, const char *src, size_t size)
 {
     strncpy(dst, src, size);
     dst[size - 1] = '\0';
     return strlen(src);
 }
-#endif
 
 /*
  * The following is to deal with the unfortunate assumption that if errno
@@ -124,7 +122,7 @@ format_double(double n)
         uint32_t word;
         if (!calculator_word(n, &word)) {
             math_failed = 1;
-            strlcpy(dispstr, "Error", sizeof dispstr);
+            copy_string(dispstr, "Error", sizeof dispstr);
             return;
         }
         snprintf(dispstr, sizeof dispstr, numbase == 8 ? "%lo" : "%lX",
@@ -162,9 +160,9 @@ static volatile int SignalKind;
 void fail_op(void)
 {
     if (SignalKind == SIGFPE)
-	strlcpy(dispstr, "math error", sizeof(dispstr));
+	copy_string(dispstr, "math error", sizeof(dispstr));
     else if (SignalKind == SIGILL)
-	strlcpy(dispstr, "illegal operand", sizeof(dispstr));
+	copy_string(dispstr, "illegal operand", sizeof(dispstr));
 
     entered=3;
     DrawDisplay();
@@ -200,7 +198,7 @@ post_op(void)
 {
     if (math_failed || entered == 3 || errno == EDOM || errno == ERANGE ||
         !isfinite(dnum)) {
-        strlcpy(dispstr, "Error", sizeof(dispstr));
+        copy_string(dispstr, "Error", sizeof(dispstr));
         entered = 3;
         math_failed = 1;
         flagINV = 0;
@@ -222,7 +220,7 @@ DrawDisplay(void)
                 snprintf(tmp, sizeof(tmp), "%.8s%s", dispstr, estr);
             else                          /* leftmost 7 chars plus exponent */
                 snprintf(tmp, sizeof(tmp), "%.7s%s", dispstr, estr);
-            strlcpy(dispstr, tmp, sizeof(dispstr));
+            copy_string(dispstr, tmp, sizeof(dispstr));
         }
     }
     draw(dispstr);
@@ -398,7 +396,7 @@ bkspf(void)
   }
   else
   {
-      strlcpy(dispstr, "0", sizeof(dispstr));
+      copy_string(dispstr, "0", sizeof(dispstr));
       dnum = 0.0;
       clrdisp++;
       flagINV = 0;
@@ -414,7 +412,7 @@ decf(void)
   if (clrdisp) {
       if (rpn && lift_enabled)
 	PushNum(dnum);
-      strlcpy(dispstr, "0", sizeof(dispstr));
+      copy_string(dispstr, "0", sizeof(dispstr));
       Dpoint=exponent=0;
   }
   if (!Dpoint) {
@@ -438,7 +436,7 @@ eef(void)
   if (clrdisp) {
       if (rpn && lift_enabled)
 	PushNum(dnum);
-      strlcpy(dispstr, rpn ? "1" : "0", sizeof(dispstr));
+      copy_string(dispstr, rpn ? "1" : "0", sizeof(dispstr));
       Dpoint=exponent=0;
   }
   if (!exponent) {
@@ -468,7 +466,7 @@ clearf(void)
   exponent=Dpoint=0;
   clrdisp=1;
   entered=1;
-  strlcpy(dispstr, "0", sizeof(dispstr));
+  copy_string(dispstr, "0", sizeof(dispstr));
   DrawDisplay();
 }
 
@@ -492,7 +490,7 @@ negf(void)
   else {			/* not neg-ed.  add a '-' */
     char tmp[LCD_STR_LEN + 1];
     snprintf(tmp, sizeof(tmp), "-%s", dispstr);
-    strlcpy(dispstr, tmp, sizeof(dispstr));
+    copy_string(dispstr, tmp, sizeof(dispstr));
   }
   if (entered==2)
     dnum = -1.0 * dnum;
@@ -772,7 +770,7 @@ oneop(int keynum)
   case kEXC:   dtmp=dnum; dnum=mem[0];  mem[0]=dtmp;
 	       flagM=!(mem[0]==0.0);  break;
   case kFACT:  if (floor(dnum)!=dnum || dnum<0.0 || dnum>500.0) {
-                 strlcpy(dispstr, "error", sizeof(dispstr));
+                 copy_string(dispstr, "error", sizeof(dispstr));
 		 entered=3;
 		 break;
 	       }
@@ -829,7 +827,7 @@ PushOp(int op)
 /*******/
 {
   if (opsp==STACKMAX) {
-      strlcpy(dispstr, "stack error", sizeof(dispstr));
+      copy_string(dispstr, "stack error", sizeof(dispstr));
       entered=3;
       math_failed=1;
   } else
@@ -842,7 +840,7 @@ PopOp(void)
 /*******/
 {
   if (opsp==0) {
-      strlcpy(dispstr, "stack error", sizeof(dispstr));
+      copy_string(dispstr, "stack error", sizeof(dispstr));
       entered=3;
       math_failed=1;
       return(kNOP);
@@ -879,7 +877,7 @@ PushNum(double num)
       return;
   }
   if (numsp==STACKMAX) {
-      strlcpy(dispstr, "stack error", sizeof(dispstr));
+      copy_string(dispstr, "stack error", sizeof(dispstr));
       entered=3;
       math_failed=1;
   } else
@@ -898,7 +896,7 @@ PopNum(void)
 	return(tmp);
     }
     if (numsp==0) {
-	strlcpy(dispstr, "stack error", sizeof(dispstr));
+	copy_string(dispstr, "stack error", sizeof(dispstr));
         entered=3;
         math_failed=1;
         return 0.0;
@@ -978,7 +976,7 @@ ResetCalc(void)
     setflag(XCalc_HEX, False);
     setflag(XCalc_DEC, True);
     setflag(XCalc_OCT, False);
-    strlcpy(dispstr, "0", sizeof(dispstr));
+    copy_string(dispstr, "0", sizeof(dispstr));
     draw(dispstr);
     ClearStacks();
     drg2rad=M_PI/180.0;
