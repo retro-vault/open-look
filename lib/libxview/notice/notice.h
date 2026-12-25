@@ -48,7 +48,7 @@
 #define NOTICE_ATTR(type, ordinal)	ATTR(ATTR_PKG_NOTICE, type, ordinal)
 #define NOTICE_ATTR_LIST(ltype, type, ordinal) \
 	NOTICE_ATTR(ATTR_LIST_INLINE((ltype), (type)), (ordinal))
-#if defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__)
+#if defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__) || defined(__LP64__)
 #define NOTICE_BUTTON_VALUE_PAIR	ATTR_OPAQUE_PAIR
 #else
 #define NOTICE_BUTTON_VALUE_PAIR	ATTR_INT_PAIR

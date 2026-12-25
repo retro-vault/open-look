@@ -21,7 +21,7 @@
 #include <xview/server.h>
 
 
-#if defined(__alpha) || defined(__x86_64__) || defined(__amd64__)
+#if defined(__alpha) || defined(__x86_64__) || defined(__amd64__) || defined(__LP64__)
 static int panel_layout(Panel panel_public, Xv_Window child, Window_layout_op op, unsigned long d1, unsigned long d2, unsigned long d3, unsigned long d4, unsigned long d5);
 #else
 static int panel_layout(Panel panel_public, Xv_Window child, Window_layout_op op, int d1, int d2, int d3, int d4, int d5);
@@ -292,7 +292,7 @@ panel_layout(panel_public, child, op, d1, d2, d3, d4, d5)
     Xv_Window       child;
     Window_layout_op op;
 /* Alpha compatibility, mbuck@debian.org, FIXME: I don't understand this */
-#if defined(__alpha) || defined(__x86_64__)
+#if defined(__alpha) || defined(__x86_64__) || defined(__LP64__)
     unsigned long   d1, d2, d3, d4, d5;
 #else
     int             d1, d2, d3, d4, d5;

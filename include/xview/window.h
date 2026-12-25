@@ -38,7 +38,7 @@
 
 #define WIN_EXTEND_TO_EDGE 		-1
 #define WIN_DEFAULT_BORDER_WIDTH	1
-#define WIN_MESSAGE_DATA_SIZE	        20
+#define WIN_MESSAGE_DATA_SIZE	        (5 * sizeof(long))
 
 #define window_main_loop	xv_main_loop
 

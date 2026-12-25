@@ -580,7 +580,7 @@ WriteSiteRectList(dpy, win, prop)
 	site = site->next;
     }
 
-    array = (unsigned long *) malloc(8 * MAX(numrects,1) * sizeof(int));
+    array = (unsigned long *) malloc(8 * MAX(numrects,1) * sizeof(*array));
 	/* MAX is to prevent malloc(0) */
 
     cur = array;

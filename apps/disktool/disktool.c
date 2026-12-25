@@ -183,7 +183,7 @@ get_values()
       if(delta)
       {
 	 dnum = num - (long)atoi((char *)xv_get(kbyte_item[n], PANEL_LABEL_STRING));
-	 sprintf(sbuf, "(%ld)", abs(dnum));
+	 sprintf(sbuf, "(%ld)", labs(dnum));
 	 if (dnum < 0)
 	 xv_set(delta_item[n], PANEL_LABEL_STRING, sbuf, PANEL_ITEM_COLOR,
 		CMS_CONTROL_COLORS + CRITCOL, NULL);
@@ -212,14 +212,14 @@ get_values()
 #endif
       else
       xv_set(gauge[n], PANEL_VALUE, num, NULL);
-      sprintf(sbuf, "%d %cB (%d)", num, (divisor[n] == 1000)?'M':'K', thresh[n]);
+      sprintf(sbuf, "%ld %cB (%ld)", num, (divisor[n] == 1000)?'M':'K', thresh[n]);
       xv_set(kbyte_item[n], PANEL_LABEL_STRING, sbuf, NULL);
       if (num <= thresh[n])
       {
 	 critical = TRUE;
 	 critcnt[n]++;
 	 if(debug) printf("Dirname = %s  CritCnt = %d\n", 
-			  xv_get(part_item[n], PANEL_LABEL_STRING), critcnt[n]);
+			  (char *)xv_get(part_item[n], PANEL_LABEL_STRING), critcnt[n]);
 	 if((critcnt[n] >= xv_get(rep_item, PANEL_VALUE) && xv_get(rep_item, PANEL_VALUE)) || 
 	    (critcnt[n] == 1 && 
 	     (xv_get(gauge[n], PANEL_ITEM_COLOR) != (CMS_CONTROL_COLORS + CRITCOL))))
@@ -230,8 +230,8 @@ get_values()
 	    if (xv_get(cmd_item, PANEL_VALUE))
 	    {
 	       sprintf(sysbuf, "DISK=%s;BYTES='%s';%s",
-		       xv_get(part_item[n],PANEL_LABEL_STRING),
-		       sbuf, xv_get(cmd_item, PANEL_VALUE));
+		       (char *)xv_get(part_item[n],PANEL_LABEL_STRING),
+		       sbuf, (char *)xv_get(cmd_item, PANEL_VALUE));
 	       system(sysbuf);
 	    }
 	    if(critcnt[n] >= xv_get(rep_item, PANEL_VALUE)) critcnt[n] = 0;
@@ -585,7 +585,7 @@ Event      *event;
 	 timer.it_interval.tv_sec = xv_get(inc_item, PANEL_VALUE);
 	 notify_set_itimer_func(frame, get_values,
 				ITIMER_REAL, &timer, NULL);
-	 sprintf(sbuf, "Poll rate: %d", xv_get(inc_item, PANEL_VALUE));
+	 sprintf(sbuf, "Poll rate: %d", (int)xv_get(inc_item, PANEL_VALUE));
 	 xv_set(frame, FRAME_LEFT_FOOTER, sbuf, NULL);
 	 break;
  case '-':
@@ -595,12 +595,12 @@ Event      *event;
 	 timer.it_interval.tv_sec = xv_get(inc_item, PANEL_VALUE);
 	 notify_set_itimer_func(frame, get_values,
 				ITIMER_REAL, &timer, NULL);
-	 sprintf(sbuf, "Poll rate: %d", xv_get(inc_item, PANEL_VALUE));
+	 sprintf(sbuf, "Poll rate: %d", (int)xv_get(inc_item, PANEL_VALUE));
 	 xv_set(frame, FRAME_LEFT_FOOTER, sbuf, NULL);
 	 break;
  case '=':
 	 if(debug) printf("Keypress = %c\n", event_action(event));
-	 sprintf(sbuf, "Poll rate: %d", xv_get(inc_item, PANEL_VALUE));
+	 sprintf(sbuf, "Poll rate: %d", (int)xv_get(inc_item, PANEL_VALUE));
 	 xv_set(frame, FRAME_LEFT_FOOTER, sbuf, NULL);
 	 sleep(1);
 	 xv_set(frame, FRAME_LEFT_FOOTER, poll_str, NULL);
@@ -752,7 +752,7 @@ char *argv[];
 	 n++;
 	 for(x=fscnt;x < MAX_GAUGES;++x) 
 	 {
-	    thresh[x] = abs(atol(argv[n]));
+	    thresh[x] = labs(atol(argv[n]));
 	    if(strstr(argv[n], "K") || strstr(argv[n], "k")) 
 	    divisor[x] = 1;
 	    else

@@ -266,7 +266,7 @@ typedef enum {
 	 * Panel_numeric_text_item, Panel_slider_item and Panel_text_item
 	 * attributes.
 	 */
-#if defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__)
+#if defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__) || defined(__LP64__)
 	/* Watch it! PANEL_VALUE can be INT or PTR or whatever */
 	PANEL_VALUE		= PANEL_ATTR(ATTR_OPAQUE, 		 180),
 #else
@@ -414,7 +414,7 @@ typedef enum {
 	PANEL_CHOICE_STRING_WCS		= PANEL_ATTR(PANEL_INDEX_STRING,          23),
 	PANEL_CHOICE_STRINGS_WCS	= 
 			PANEL_ATTR(ATTR_LIST_INLINE(ATTR_NULL, ATTR_WSTRING),      24),
-#if defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__)
+#if defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__) || defined(__LP64__)
 	PANEL_VALUE_WCS			= PANEL_ATTR(ATTR_OPAQUE,                181),
 #else
 	PANEL_VALUE_WCS			= PANEL_ATTR(ATTR_INT,                   181),

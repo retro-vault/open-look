@@ -347,7 +347,7 @@ panel_mltxt_set_avlist(item_public, avlist)
 	    textsw_reset(dp->textsw,0,0);
 /* Alpha compatibility, mbuck@debian.org */
 /* FIXME: Shouldn't it by (char *) rather than (unsigned long)? */
-#if defined(__alpha) || defined(__x86_64__)
+#if defined(__alpha) || defined(__x86_64__) || defined(__LP64__)
 	    xv_set(dp->textsw, TEXTSW_CONTENTS, (unsigned long) avlist[1], NULL);
 #else
 	    xv_set(dp->textsw, TEXTSW_CONTENTS, avlist[1], NULL);

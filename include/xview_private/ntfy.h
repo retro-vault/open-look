@@ -133,7 +133,7 @@ typedef struct ntfy_condition {
 					   NTFY_EXCEPTION */
 		int	signal;		/* NTFY_*_SIGNAL */
 /* Alpha compatibility, mbuck@debian.org */
-#if defined(__alpha) || defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__)
+#if defined(__alpha) || defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__) || defined(__LP64__)
 		unsigned long an_u_int;
 #else
 		u_int	an_u_int;	/* Generic unsigned int used for

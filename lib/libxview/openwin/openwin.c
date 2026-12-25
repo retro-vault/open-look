@@ -20,7 +20,7 @@
 #include <xview_private/draw_impl.h>
 #include <xview/cms.h>
 
-#if defined(__alpha) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__)
+#if defined(__alpha) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__) || defined(__LP64__)
 static int openwin_layout(Openwin owin_public, Xv_Window child, Window_layout_op op, unsigned long d1, unsigned long d2, unsigned long d3, unsigned long d4, unsigned long d5);
 #else
 static int openwin_layout(Openwin owin_public, Xv_Window child, Window_layout_op op, int d1, int d2, int d3, int d4, int d5);
@@ -160,7 +160,7 @@ openwin_layout(owin_public, child, op, d1, d2, d3, d4, d5)
     Xv_Window       child;
     Window_layout_op op;
 /* Alpha compatibility, mbuck@debian.org, FIXME: I don't understand this */
-#if defined(__alpha) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__)
+#if defined(__alpha) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__) || defined(__LP64__)
     unsigned long   d1, d2, d3, d4, d5;
 #else
     int             d1, d2, d3, d4, d5;

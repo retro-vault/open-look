@@ -24,7 +24,8 @@ extern int __fcntl(int fd, int cmd, ... /* arg */ );
 
 pkg_private int
 notify_fcntl(fd, cmd, arg)
-    int             fd, cmd, arg;
+    int             fd, cmd;
+    long            arg;
 {
 #ifndef __linux__
     return (syscall(SYS_fcntl, fd, cmd, arg));

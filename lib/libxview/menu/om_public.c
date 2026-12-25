@@ -847,7 +847,8 @@ menu_pkg_find(menu_public, pkg, avlist)		/*ARGSUSED*/
     }
 
     nitems = m->nitems;
-    for (mip = m->item_list; correct = TRUE, mi = *mip, nitems--; mip++) {
+    for (mip = m->item_list; correct = TRUE, nitems-- > 0; mip++) {
+	mi = *mip;
 
 	if (gen_item_proc = mi->gen_proc) {
 	    mi = MENU_ITEM_PRIVATE((gen_item_proc) (MENU_ITEM_PUBLIC(mi),
@@ -966,7 +967,8 @@ menu_pkg_find(menu_public, pkg, avlist)		/*ARGSUSED*/
 
     if (submenus) {
 	nitems = m->nitems;
-	for (mip = m->item_list; mi = *mip, nitems--; mip++)
+	for (mip = m->item_list; nitems-- > 0; mip++) {
+	    mi = *mip;
 	    if (mi->pullright) {
 		mi_public = menu_pkg_find(mi->value, MENUITEM, avlist);
 		if (mi_public) {
@@ -974,6 +976,7 @@ menu_pkg_find(menu_public, pkg, avlist)		/*ARGSUSED*/
 		    goto exit;
 		}
 	    }
+	}
     }
     mi = NULL;
 

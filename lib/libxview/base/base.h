@@ -28,7 +28,7 @@
 #define XV_OK		0
 #define	XV_ERROR	1
 
-#if defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__)
+#if defined(__x86_64__) || defined(__ia64__) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__) || defined(__LP64__)
 
 #ifndef TRUE
 #define	TRUE		1L

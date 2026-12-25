@@ -35,7 +35,7 @@ nint_next_callout(nclient, type)
 	stack_cond->func_next + 1 > NTFY_FUNCS_MAX ||
 	stack_cond->type != type ||
 /* Alpha compatibility, mbuck@debian.org */
-#if defined(__alpha) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__)
+#if defined(__alpha) || defined(_XV_API_BROKEN_64BIT) || defined(__amd64__) || defined(__LP64__)
 	stack_cond->data.an_u_int != (unsigned long) nclient) {
 #else
 	stack_cond->data.an_u_int != (u_int) nclient) {

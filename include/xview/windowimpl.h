@@ -88,7 +88,7 @@ typedef struct window_client_msg {
     union {
     	char		b[WIN_MESSAGE_DATA_SIZE];
 	short		s[WIN_MESSAGE_DATA_SIZE/sizeof(short)];
-	int		l[WIN_MESSAGE_DATA_SIZE/sizeof(int)];
+	long		l[WIN_MESSAGE_DATA_SIZE/sizeof(long)];
 	} data;
 } Window_client_msg;
 

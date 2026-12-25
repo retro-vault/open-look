@@ -2155,7 +2155,7 @@ Client		*cli;
 {
 	WinPaneFrame	*frameInfo = cli->framewin;
 	WinPane		*paneInfo = (WinPane *) frameInfo->fcore.panewin;
-	int		*warpParam;
+	long		*warpParam;	/* format 32 data */
         unsigned long 	nItems, remain;
 	Window		root, child, dest;
 	int		root_x, root_y, win_x;

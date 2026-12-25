@@ -209,7 +209,7 @@ frame_cmd_set_avlist(frame_public, avlist)
 								     server_public);
 			}
 		    } else {
-		        int			data[6];
+		        long			data[6];	/* format 32 data */
 		        Rect			*rect;
 		        Panel_item      	default_panel_item;
 		        int			button_x, button_y;

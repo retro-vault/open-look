@@ -90,7 +90,10 @@
 #define MAX_NUM_INCR         20
 
 #define MAX_SEL_BUFF_SIZE(dpy) ( XMaxRequestSize(dpy) )
-#define BYTE_SIZE( len, format ) ( ( len * format ) >> 3 )
+/* Xlib keeps format 32 items as longs in client memory (64 bits on LP64). */
+#define UNIT_SIZE( format ) ( (format) == 32 ? sizeof(long) : \
+			      (size_t)(format) >> 3 )
+#define BYTE_SIZE( len, format ) ( (len) * UNIT_SIZE( format ) )
 
 
 /*

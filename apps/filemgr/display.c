@@ -1848,6 +1848,15 @@ int c ;
       return ;
     }
 
+/*  Each key can add two characters and a terminator. */
+
+  if (i > (int) sizeof(buf) - 3)
+    {
+      i = 0 ;
+      buf[0] = 0 ;
+      building = FALSE ;
+    }
+
 /*  Only search for ascii keys which were released.  This will filter
  *  out keys pressed down and repeating.
  */
@@ -1876,7 +1885,7 @@ int c ;
           building = FALSE ;
         }
       else if (strchr(reg, (int) c) ||    /* Regular expression char found. */
-               (c == '.' && buf[i-1] == '*'))   /* Period after star found. */
+               (c == '.' && i > 0 && buf[i-1] == '*'))   /* Period after star found. */
         {
           buf[i++] = c ;                  /* Add char to end. */
           buf[i]   = '\0' ;               /* Print without "*" on end. */

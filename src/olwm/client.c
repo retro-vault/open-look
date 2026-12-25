@@ -159,7 +159,7 @@ static void
 initClientState(dpy)
 Display	*dpy;
 {
-	int	*ledMap;
+	long	*ledMap;	/* format 32 data */
 	int	i,numLeds,led;
 	unsigned long nitems,nremain;
 	XKeyboardControl  kbdvalue;

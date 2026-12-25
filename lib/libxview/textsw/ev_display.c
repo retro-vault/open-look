@@ -2050,6 +2050,11 @@ ev_resolve_xy(view, x, y)
 	return (result);
     line_seq = (Ev_impl_line_seq) view->line_table.seq;
     lt_index = ev_line_for_y(view, y);
+    /* The pointer can be outside the view while dragging a selection. */
+    if (lt_index >= view->line_table.last_plus_one)
+	lt_index = view->line_table.last_plus_one - 1;
+    if (lt_index < 0)
+	lt_index = 0;
     rect = ev_rect_for_line(view, lt_index);
     rect.r_width = x - rect.r_left;
 
