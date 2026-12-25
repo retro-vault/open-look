@@ -134,7 +134,9 @@ def main():
             command(f"python3 '{root}/tests/terminal-pty-probe.py' --application")
             wait_for(lambda: (home/'keys-ready').exists())
             key('Up','Down','Right','Left')
-            assert (home/'keys').read_bytes() == b'\x1bOA\x1bOB\x1bOC\x1bOD'
+            expected = b'\x1bOA\x1bOB\x1bOC\x1bOD'
+            wait_for(lambda: len((home/'keys').read_bytes()) >= len(expected))
+            assert (home/'keys').read_bytes() == expected
             key('ctrl+bracketright'); wait_for(lambda: (home/'keys-done').exists())
 
             # Clipboard paste, including UTF-8, travels through bracketed paste.
@@ -144,7 +146,8 @@ def main():
             wait_for(lambda: (home/'pasted').exists())
             assert (home/'pasted').read_text() == 'čšž'
 
-            command('vi -Nu NONE -n editor-file; touch editor-done')
+            command("vi -Nu NONE -n -c 'silent !touch editor-ready' editor-file; touch editor-done")
+            wait_for(lambda: (home/'editor-ready').exists())
             time.sleep(0.5)
             type_text('iEditor works'); key('Escape')
             type_text(':wq'); key('Return')

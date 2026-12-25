@@ -159,7 +159,16 @@ def main():
                     processes.append(owner)
                     owner.stdin.write(data)
                     owner.stdin.close()
-                    time.sleep(0.15)
+                    # Wait until xclip owns the clipboard.
+                    for _ in range(100):
+                        got = subprocess.run(
+                            ["xclip", "-out", "-selection", "clipboard", "-target", target],
+                            env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            timeout=10).stdout
+                        if got == data:
+                            break
+                        time.sleep(0.1)
+                    assert got == data, (target, data, got)
                 command("reset", "")
                 command("paste", expected)
                 if not expected:
