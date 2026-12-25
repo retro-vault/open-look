@@ -20,6 +20,13 @@ if(OPENLOOK_HAS_MACRO_PREFIX_MAP)
     add_compile_options("-fmacro-prefix-map=${CMAKE_SOURCE_DIR}=.")
 endif()
 
+# The XView call macros expand through many Boost.Preprocessor layers. GCC
+# records each one for its diagnostics, which takes 2.7 GB for filemgr_ui.c.
+check_c_compiler_flag(-ftrack-macro-expansion=0 OPENLOOK_HAS_TRACK_MACRO_EXPANSION)
+if(OPENLOOK_HAS_TRACK_MACRO_EXPANSION)
+    add_compile_options(-ftrack-macro-expansion=0)
+endif()
+
 # Compilation and the runnable development tree stay inside the build directory.
 # bin/ is exclusively a DESTDIR installation, assembled after all targets finish.
 set(OPENLOOK_STAGE_DIR "${CMAKE_SOURCE_DIR}/bin" CACHE PATH
