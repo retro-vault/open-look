@@ -19,7 +19,8 @@ def run(command, env):
 
 
 def wait_for(predicate):
-    for _ in range(100):
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
         if predicate():
             return
         time.sleep(0.05)

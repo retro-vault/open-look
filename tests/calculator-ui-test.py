@@ -83,10 +83,16 @@ window = xdo('search', '--name', '^Calculator$').splitlines()[-1]
 
 
 def expect(value):
-    time.sleep(0.1)
-    xdo('mousemove', '--window', window, 196, 18, 'click', '--repeat', 2,
-        '--delay', 80, 1)
-    actual = run(os.path.join(log_dir, 'read-selection'))
+    # A slow machine may still be handling the keys or the double click.
+    deadline = time.monotonic() + 5
+    while True:
+        time.sleep(0.1)
+        xdo('mousemove', '--window', window, 196, 18, 'click', '--repeat', 2,
+            '--delay', 80, 1)
+        actual = run(os.path.join(log_dir, 'read-selection'))
+        if actual == value or time.monotonic() >= deadline:
+            break
+        time.sleep(0.5)
     assert actual == value, (value, actual)
 
 
