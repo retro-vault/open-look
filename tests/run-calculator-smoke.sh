@@ -33,11 +33,11 @@ wait_display() {
     done
     return 1
 }
-Xvfb :99 -screen 0 1000x750x24 >"$log_dir/xvfb.log" 2>&1 &
+Xvfb :99 -noreset -screen 0 1000x750x24 >"$log_dir/xvfb.log" 2>&1 &
 xvfb_pid=$!
 wait_display :99
 fonts="$OPENWINHOME/share/fonts/openlook/bdf"
-DISPLAY=:99 Xephyr :98 -screen 800x600 -ac -nolisten tcp \
+DISPLAY=:99 Xephyr :98 -noreset -screen 800x600 -ac -nolisten tcp \
     -fp "$fonts/misc,$fonts/75dpi,$fonts/100dpi,built-ins" >"$log_dir/xephyr.log" 2>&1 &
 xephyr_pid=$!
 wait_display :98

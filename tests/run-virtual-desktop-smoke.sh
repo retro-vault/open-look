@@ -44,11 +44,11 @@ gcc -std=c99 -Wall -Wextra -Werror tests/virtual-desktop-test.c \
     -lX11 -o "$test_dir/backend-test"
 gcc -std=c99 -Wall -Wextra -Werror tests/mosaix-window-close.c \
     -lX11 -o "$test_dir/close-window"
-Xvfb :99 -screen 0 1600x1000x24 >"$log_dir/xvfb.log" 2>&1 &
+Xvfb :99 -noreset -screen 0 1600x1000x24 >"$log_dir/xvfb.log" 2>&1 &
 xvfb_pid=$!
 wait_display :99
 fonts="$OPENWINHOME/share/fonts/openlook/bdf"
-DISPLAY=:99 Xephyr :98 -resizeable -screen 1100x760 -ac -nolisten tcp \
+DISPLAY=:99 Xephyr :98 -resizeable -noreset -screen 1100x760 -ac -nolisten tcp \
     -fp "$fonts/misc,$fonts/75dpi,$fonts/100dpi,built-ins" \
     >"$log_dir/xephyr.log" 2>&1 &
 xephyr_pid=$!

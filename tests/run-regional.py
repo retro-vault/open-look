@@ -7,6 +7,7 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -79,10 +80,16 @@ def main():
             empty = directory / "empty-locales"
             empty.mkdir()
             no_locales = dict(env, LOCPATH=str(empty))
-            run([cli, "--set", "de"], no_locales, success=False)
-            assert config.read_bytes() == original
-            fallback = run([cli, "--session", "/usr/bin/env"], no_locales)
-            assert "unavailable" in fallback.stderr and "LC_ALL=C\n" in fallback.stdout
+            # Some systems (openSUSE) also search a second, fixed directory.
+            probe = "import locale; locale.setlocale(locale.LC_TIME, 'de_DE.UTF-8')"
+            if subprocess.run([sys.executable, "-c", probe], env=no_locales,
+                              stderr=subprocess.DEVNULL).returncode:
+                run([cli, "--set", "de"], no_locales, success=False)
+                assert config.read_bytes() == original
+                fallback = run([cli, "--session", "/usr/bin/env"], no_locales)
+                assert "unavailable" in fallback.stderr and "LC_ALL=C\n" in fallback.stdout
+            else:
+                print("Skipped missing-locale checks: LOCPATH does not hide the system locales")
             config.write_text("keyboard=$(touch BAD)\n")
             run([cli, "--show"], env, success=False)
             assert "LC_ALL=C\n" in run([cli, "--session", "/usr/bin/env"], env).stdout

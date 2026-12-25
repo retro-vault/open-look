@@ -115,7 +115,10 @@ assert shown('^MosaiX: Properties$') == dialog  # Data actions keep edits open.
 close_dialog(dialog)
 
 # Invalid input uses the same centered, application-owned notice path.
-xdo('mousemove', '--window', window, 300, 200, 'click', 1, 'key', 'ctrl+l')
+xdo('mousemove', '--window', window, 300, 200, 'click', 1)
+time.sleep(0.3)  # Let the click's own focus change finish first.
+xdo('key', 'ctrl+l')
+time.sleep(0.3)
 xdo('type', '--clearmodifiers', 'not a valid address')
 xdo('key', 'Return')
 notice = shown('^Notice$')

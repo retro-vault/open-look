@@ -48,7 +48,7 @@ terminal_draw_init(Terminal *t)
     t->layout = pango_layout_new(context);
     g_object_unref(context);
     const char *name = defaults_get_string("cmdtool.terminalFont", "Cmdtool.TerminalFont",
-                                           "Fira Code 11");
+                                           "Fira Code,monospace 11");
     t->font = pango_font_description_from_string(name);
     if (!t->layout || !t->font) return 0;
     pango_layout_set_font_description(t->layout, t->font);
